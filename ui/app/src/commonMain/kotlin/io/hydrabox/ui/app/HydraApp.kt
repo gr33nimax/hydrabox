@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,18 +31,19 @@ import io.hydrabox.core.projection.ScreenState
 import io.hydrabox.ui.app.resources.*
 import io.hydrabox.ui.app.resources.Res
 import io.hydrabox.ui.design.AppShell
+import io.hydrabox.ui.design.ConfirmDialog
 import io.hydrabox.ui.design.DetailScreen
 import io.hydrabox.ui.design.HydraIcons
-import io.hydrabox.ui.design.ConfirmDialog
-import io.hydrabox.ui.design.TvPresentation
 import io.hydrabox.ui.design.HydraTheme
 import io.hydrabox.ui.design.LoadingRows
+import io.hydrabox.ui.design.RefreshButton
 import io.hydrabox.ui.design.ShellDestination
+import io.hydrabox.ui.design.TvPresentation
 import io.hydrabox.ui.design.UiTokens
 import io.hydrabox.ui.design.WindowClass
+import io.hydrabox.ui.design.tvFocusOutline
 import org.jetbrains.compose.resources.stringResource
 
-/** Where the app is. Three tasks in the navigation; everything else is opened from them. */
 enum class Tab { HOME, SERVERS, SETTINGS }
 
 sealed interface Route {
@@ -50,6 +54,14 @@ sealed interface Route {
     data object Traffic : Route
 
     data object Apps : Route
+
+    data object Routing : Route
+
+    data object Dns : Route
+
+    data object Network : Route
+
+    data object Updates : Route
 
     data object Diagnostics : Route
 
@@ -64,11 +76,6 @@ sealed interface Route {
     ) : Route
 }
 
-/**
- * Navigation state the platform can also reach, so the system back gesture pops a detail
- * screen instead of leaving the app. It is deliberately not a library: three tabs and a
- * stack of detail screens do not need one.
- */
 class AppNavigation {
     var tab by mutableStateOf(Tab.HOME)
     var route by mutableStateOf<Route>(Route.Main)
@@ -76,6 +83,7 @@ class AppNavigation {
     private val stack = mutableListOf<Route>()
 
     fun open(next: Route) {
+        if (route == next) return
         stack += route
         route = next
     }
@@ -103,35 +111,10 @@ private fun HydraAppContent(
             Appearance.LIGHT -> false
             Appearance.DARK -> true
         }
-    // Three choices, three schemes, and nothing brand-specific among them: the phone's own
-    // colours, or one of the two fixed Material ones.
     HydraTheme(dark = dark, platformColours = appearance == Appearance.SYSTEM) {
         val snackbar = remember { SnackbarHostState() }
         var dismissedUpdate by remember { mutableStateOf<String?>(null) }
-        val offered = state.update.availableReleaseTag ?: state.update.availableVersion
-        if (offered != null && offered != dismissedUpdate &&
-            (navigation.route != Route.Main || navigation.tab != Tab.SETTINGS)) {
-            ConfirmDialog(
-                title = stringResource(Res.string.update_available_title),
-                body = stringResource(Res.string.update_available_body, state.update.availableVersion.orEmpty()),
-                confirmLabel = stringResource(Res.string.update_open_settings),
-                dismissLabel = stringResource(Res.string.update_later),
-                onConfirm = {
-                    dismissedUpdate = offered
-                    while (navigation.back()) { }
-                    navigation.tab = Tab.SETTINGS
-                },
-                onDismiss = { dismissedUpdate = offered },
-            )
-        }
-        // "I will do this later" has to lead somewhere: the flow steps aside for this run,
-        // and the home screen then asks for a subscription in its own words.
         var postponed by remember { mutableStateOf(false) }
-        // The step is derived, not stored: the only thing worth remembering is whether the
-        // welcome screen has been left, and everything after that is a fact about storage.
-        // Remembering the step itself meant it was decided from a read model that had not been
-        // loaded yet, and reading the terms — which composes a detail screen and drops this
-        // flow — lost it entirely.
         var welcomeSeen by remember { mutableStateOf(false) }
         val onboardingStep =
             when {
@@ -154,10 +137,20 @@ private fun HydraAppContent(
             )
             return@HydraTheme
         }
-        // The stored half of the read model arrives after the first composition. A subscription
-        // that has not been read yet must not be drawn as an absent one: without this the first
-        // frame showed the first-run flow — or a source that holds no server yet — at somebody
-        // whose subscription was there all along, and the real screen replaced it a moment later.
+        val offered = state.update.availableReleaseTag ?: state.update.availableVersion
+        if (offered != null && offered != dismissedUpdate && navigation.route != Route.Updates) {
+            ConfirmDialog(
+                title = stringResource(Res.string.update_available_title),
+                body = stringResource(Res.string.update_available_body, state.update.availableVersion.orEmpty()),
+                confirmLabel = stringResource(Res.string.update_open_settings),
+                dismissLabel = stringResource(Res.string.update_later),
+                onConfirm = {
+                    dismissedUpdate = offered
+                    navigation.open(Route.Updates)
+                },
+                onDismiss = { dismissedUpdate = offered },
+            )
+        }
         if (!state.storageRead && state.hasSources) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(UiTokens.spacing),
@@ -170,18 +163,20 @@ private fun HydraAppContent(
             }
             return@HydraTheme
         }
+
+        NoticeHost(state, actions, snackbar)
+        var addingSource by remember { mutableStateOf(false) }
+
         when (val route = navigation.route) {
             Route.Main -> {
-                // The snackbar lives with its host: showing one where no host is composed —
-                // during the first run, for instance — would swallow the message entirely.
-                NoticeHost(state, actions, snackbar)
-                MainShell(state, actions, navigation, snackbar)
+                MainShell(state, actions, navigation, snackbar, versionName)
             }
 
             is Route.Document -> {
                 Detail(
                     title = stringResource(if (route.privacy) Res.string.about_privacy else Res.string.about_terms),
                     navigation = navigation,
+                    snackbar = snackbar,
                 ) {
                     DocumentText(
                         stringResource(if (route.privacy) Res.string.legal_privacy_body else Res.string.legal_terms_body),
@@ -190,28 +185,85 @@ private fun HydraAppContent(
             }
 
             Route.Sources -> {
-                Detail(stringResource(Res.string.sources_title), navigation) {
-                    SourcesScreen(state, actions, onOpenServers = {
-                        navigation.back()
-                        navigation.tab = Tab.SERVERS
-                    })
+                Detail(
+                    title = stringResource(Res.string.sources_title),
+                    navigation = navigation,
+                    snackbar = snackbar,
+                    actions = {
+                        if (state.sources.size > 1) {
+                            RefreshButton(
+                                busy = state.busy.source,
+                                contentDescription = stringResource(Res.string.sources_refresh_all),
+                                onClick = { state.sources.forEach { actions.onRefreshSource(it.id) } },
+                            )
+                        }
+                    },
+                    floatingActionButton = {
+                        if (state.sources.isNotEmpty()) {
+                            ExtendedFloatingActionButton(
+                                onClick = { addingSource = true },
+                                icon = { Icon(HydraIcons.Add, contentDescription = null) },
+                                text = { Text(stringResource(Res.string.action_add)) },
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.tvFocusOutline(),
+                            )
+                        }
+                    },
+                ) {
+                    SourcesScreen(
+                        state = state,
+                        actions = actions,
+                        onOpenServers = {
+                            navigation.back()
+                            navigation.tab = Tab.SERVERS
+                        },
+                        adding = addingSource,
+                        onOpenAdd = { addingSource = true },
+                        onCloseAdd = { addingSource = false },
+                        snackbar = snackbar,
+                    )
                 }
             }
 
             Route.Traffic -> {
-                Detail(stringResource(Res.string.traffic_title), navigation) {
+                Detail(stringResource(Res.string.traffic_title), navigation, snackbar = snackbar) {
                     TrafficScreen(state)
                 }
             }
 
             Route.Apps -> {
-                Detail(stringResource(Res.string.apps_title), navigation) {
+                Detail(stringResource(Res.string.apps_title), navigation, scrollable = false, snackbar = snackbar) {
                     AppsScreen(state, actions)
                 }
             }
 
+            Route.Routing -> {
+                Detail(stringResource(Res.string.settings_routing), navigation, snackbar = snackbar) {
+                    RoutingSettingsScreen(state, actions)
+                }
+            }
+
+            Route.Dns -> {
+                Detail(stringResource(Res.string.settings_dns), navigation, snackbar = snackbar) {
+                    DnsSettingsScreen(state, actions)
+                }
+            }
+
+            Route.Network -> {
+                Detail(stringResource(Res.string.settings_network), navigation, snackbar = snackbar) {
+                    NetworkSettingsScreen(state, actions)
+                }
+            }
+
+            Route.Updates -> {
+                Detail(stringResource(Res.string.settings_updates), navigation, snackbar = snackbar) {
+                    UpdatesSettingsScreen(state, actions)
+                }
+            }
+
             Route.Diagnostics -> {
-                Detail(stringResource(Res.string.diagnostics_title), navigation) {
+                Detail(stringResource(Res.string.diagnostics_title), navigation, snackbar = snackbar) {
                     DiagnosticsScreen(state, actions, onOpenJournal = { navigation.open(Route.Journal) })
                 }
             }
@@ -221,11 +273,12 @@ private fun HydraAppContent(
                     title = stringResource(Res.string.journal_title),
                     navigation = navigation,
                     scrollable = false,
+                    snackbar = snackbar,
                     actions = {
-                        IconButton(onClick = actions.onExportDiagnostics) {
+                        IconButton(onClick = actions.onExportDiagnostics, modifier = Modifier.tvFocusOutline()) {
                             Icon(HydraIcons.Export, contentDescription = stringResource(Res.string.diagnostics_export))
                         }
-                        IconButton(onClick = actions.onClearJournal) {
+                        IconButton(onClick = actions.onClearJournal, modifier = Modifier.tvFocusOutline()) {
                             Icon(HydraIcons.Delete, contentDescription = stringResource(Res.string.journal_clear))
                         }
                     },
@@ -235,13 +288,13 @@ private fun HydraAppContent(
             }
 
             Route.Appearance -> {
-                Detail(stringResource(Res.string.settings_appearance), navigation) {
+                Detail(stringResource(Res.string.settings_appearance), navigation, snackbar = snackbar) {
                     AppearanceScreen(state, actions)
                 }
             }
 
             Route.About -> {
-                Detail(stringResource(Res.string.settings_about), navigation) {
+                Detail(stringResource(Res.string.settings_about), navigation, snackbar = snackbar) {
                     AboutScreen(
                         version = versionName,
                         coreVersion = coreVersion,
@@ -261,6 +314,7 @@ private fun MainShell(
     actions: AppActions,
     navigation: AppNavigation,
     snackbar: SnackbarHostState,
+    versionName: String = "",
 ) {
     val destinations =
         listOf(
@@ -279,8 +333,6 @@ private fun MainShell(
         snackbarHostState = snackbar,
     ) { page, shell ->
         val tab = Tab.entries[page]
-        // One scroll position per tab. A shared one carried the servers list's offset into
-        // settings, which is how a tab could open already scrolled past its own first row.
         key(tab) {
             Column(
                 modifier =
@@ -297,14 +349,12 @@ private fun MainShell(
                             } else {
                                 Modifier.widthIn(max = 720.dp).fillMaxWidth()
                             }
-                            // Scrollable content keeps its full viewport behind the capsule.
-                            // Only its end needs clearance, so the last item can be reached.
                         ).padding(
                             top = if (tab == Tab.SETTINGS) UiTokens.spacing else 0.dp,
                             bottom = when (tab) {
                                 Tab.HOME -> shell.bottomPadding
                                 Tab.SERVERS -> 0.dp
-                                Tab.SETTINGS -> shell.bottomPadding + UiTokens.spacing * 3
+                                Tab.SETTINGS -> shell.bottomPadding + UiTokens.spacing * 4
                             },
                         ),
                 ) {
@@ -336,7 +386,12 @@ private fun MainShell(
                             SettingsScreen(
                                 state = state,
                                 actions = actions,
+                                versionName = versionName,
                                 onOpenApps = { navigation.open(Route.Apps) },
+                                onOpenRouting = { navigation.open(Route.Routing) },
+                                onOpenDns = { navigation.open(Route.Dns) },
+                                onOpenNetwork = { navigation.open(Route.Network) },
+                                onOpenUpdates = { navigation.open(Route.Updates) },
                                 onOpenDiagnostics = { navigation.open(Route.Diagnostics) },
                                 onOpenAbout = { navigation.open(Route.About) },
                                 onOpenAppearance = { navigation.open(Route.Appearance) },
@@ -354,17 +409,18 @@ private fun Detail(
     title: String,
     navigation: AppNavigation,
     scrollable: Boolean = true,
+    snackbar: SnackbarHostState? = null,
+    floatingActionButton: @Composable () -> Unit = {},
     actions: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) = DetailScreen(
     title = title,
     onBack = { navigation.back() },
     backLabel = stringResource(Res.string.action_back),
+    snackbarHostState = snackbar,
+    floatingActionButton = floatingActionButton,
     actions = actions,
 ) {
-    // The journal scrolls itself. A lazy list inside a scrolling column has no height to
-    // measure against, and the alternative — laying out three hundred rows at once — is what
-    // made the journal unreadable in the first place.
     if (scrollable) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { content() }
     } else {
@@ -372,7 +428,6 @@ private fun Detail(
     }
 }
 
-/** One place for transient messages, and it is never a screen element. */
 @Composable
 private fun NoticeHost(
     state: ScreenState,
@@ -388,7 +443,6 @@ private fun NoticeHost(
         }
     }
 }
-
 
 @Composable
 fun HydraApp(

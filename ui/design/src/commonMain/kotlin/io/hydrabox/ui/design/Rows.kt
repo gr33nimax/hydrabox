@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,7 +20,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -44,7 +47,10 @@ fun SectionHeader(
     )
 }
 
-/** One visual block for related rows; the rows inside carry interaction, not extra cards. */
+/**
+ * One M3 Expressive segmented block for related rows: outer corners clip at 20 dp while each
+ * inner row keeps 6 dp corners separated by a crisp 3 dp gap.
+ */
 @Composable
 fun SectionGroup(
     title: String? = null,
@@ -53,13 +59,11 @@ fun SectionGroup(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         title?.let { SectionHeader(it) }
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(content = content)
-        }
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large),
+            verticalArrangement = Arrangement.spacedBy(UiTokens.groupGap),
+            content = content,
+        )
     }
 }
 
@@ -78,7 +82,8 @@ fun HydraRow(
      * thing this is and the flag says which one.
      */
     leadingFlag: String? = null,
-    tone: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    tone: Color = MaterialTheme.colorScheme.surfaceContainer,
+    shape: Shape = RoundedCornerShape(UiTokens.innerCorner),
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     titleMaxLines: Int = 2,
@@ -88,17 +93,17 @@ fun HydraRow(
     Surface(
         onClick = onClick ?: {},
         enabled = onClick != null,
-        shape = MaterialTheme.shapes.small,
+        shape = shape,
         color = tone,
         modifier = modifier.fillMaxWidth().tvFocusOutline().semantics(mergeDescendants = true) {},
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing * 1.5f),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier =
                 Modifier
-                    .heightIn(min = if (LocalTvMode.current) 60.dp else 48.dp)
-                    .padding(horizontal = UiTokens.spacing * 2, vertical = UiTokens.spacing * 1.25f),
+                    .heightIn(min = if (LocalTvMode.current) 60.dp else 44.dp)
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
         ) {
             when {
                 leadingContent != null -> leadingContent()
@@ -106,7 +111,7 @@ fun HydraRow(
                     Text(
                         leadingFlag,
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.width(24.dp),
+                        modifier = Modifier.width(22.dp),
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -115,7 +120,7 @@ fun HydraRow(
                     Icon(
                         leading,
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

@@ -37,29 +37,19 @@ import io.hydrabox.ui.app.resources.Res
 import io.hydrabox.ui.app.resources.*
 import io.hydrabox.ui.design.ActionRow
 import io.hydrabox.ui.design.UiTokens
+import io.hydrabox.ui.design.tvFocusOutline
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * The journal, as a journal.
- *
- * One line per event in the order they happened, oldest first, opened at the newest — which is
- * how 1.x's log page read, and the reason it was usable during a failure. What replaced it here
- * was a list of settings-style rows inside a scrolling column: three hundred of them in one
- * non-scrollable stack, each rounded, each padded, none of them readable as a sequence.
- *
- * A line is monospaced because the interesting part is a tag, an address or a code, and columns
- * that do not line up cannot be scanned. The level is a colour and a word, never only a colour.
- * The message is one line until it is tapped, so a stack trace does not push out the ten lines
- * around it that give it context.
- */
 @Composable
 fun JournalScreen(entries: List<JournalEntry>) {
     var filter by remember { mutableStateOf<JournalLevel?>(null) }
-    val visible = remember(entries, filter) {
-        entries.filter { entry -> filter == null || entry.level == filter }
-    }
+    val counts = remember(entries) { entries.groupingBy { it.level }.eachCount() }
+    val visible =
+        remember(entries, filter) {
+            entries.filter { entry -> filter == null || entry.level == filter }
+        }
     Column(modifier = Modifier.fillMaxSize()) {
-        LevelFilter(filter) { filter = it }
+        LevelFilter(filter, entries.size, counts) { filter = it }
         if (visible.isEmpty()) {
             Text(
                 stringResource(Res.string.journal_empty),
@@ -70,9 +60,13 @@ fun JournalScreen(entries: List<JournalEntry>) {
             return@Column
         }
         val listState = rememberLazyListState()
-        // The newest line is the one being waited for, so the list opens at the end and stays
-        // there as lines arrive.
-        LaunchedEffect(visible.lastOrNull(), filter) { listState.scrollToItem(visible.lastIndex) }
+        LaunchedEffect(visible.lastOrNull(), filter) {
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: Int.MAX_VALUE
+            val nearBottom = visible.size <= 1 || lastVisible >= visible.lastIndex - 3 || listState.firstVisibleItemIndex == 0
+            if (nearBottom) {
+                listState.scrollToItem(visible.lastIndex)
+            }
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -85,22 +79,37 @@ fun JournalScreen(entries: List<JournalEntry>) {
     }
 }
 
-/** Which levels are worth looking at right now. "All" is a level too, and it is the default. */
 @Composable
-private fun LevelFilter(selected: JournalLevel?, onSelect: (JournalLevel?) -> Unit) {
-    val options = listOf(
-        null to Res.string.journal_all,
-        JournalLevel.ERROR to Res.string.journal_errors,
-        JournalLevel.WARN to Res.string.journal_warnings,
-        JournalLevel.INFO to Res.string.journal_info,
-        JournalLevel.DEBUG to Res.string.journal_debug,
-    )
+private fun LevelFilter(
+    selected: JournalLevel?,
+    total: Int,
+    counts: Map<JournalLevel, Int>,
+    onSelect: (JournalLevel?) -> Unit,
+) {
+    val options =
+        listOf(
+            null to Res.string.journal_all,
+            JournalLevel.ERROR to Res.string.journal_errors,
+            JournalLevel.WARN to Res.string.journal_warnings,
+            JournalLevel.INFO to Res.string.journal_info,
+            JournalLevel.DEBUG to Res.string.journal_debug,
+        )
     ActionRow(modifier = Modifier.padding(horizontal = UiTokens.spacing * 2)) {
         options.forEach { (level, label) ->
+            val count = if (level == null) total else (counts[level] ?: 0)
+            val title = stringResource(label) + if (count > 0) " ($count)" else ""
             FilterChip(
                 selected = selected == level,
                 onClick = { onSelect(level) },
-                label = { Text(stringResource(label), style = MaterialTheme.typography.labelMedium) },
+                shape = MaterialTheme.shapes.extraSmall,
+                leadingIcon =
+                    level?.let { lvl ->
+                        {
+                            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(lvl.tone()))
+                        }
+                    },
+                label = { Text(title, style = UiTokens.figures(MaterialTheme.typography.labelMedium)) },
+                modifier = Modifier.tvFocusOutline(),
             )
         }
     }
@@ -111,10 +120,12 @@ private fun JournalRow(entry: JournalEntry) {
     var expanded by remember(entry.id) { mutableStateOf(false) }
     val tone = entry.level.tone()
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { expanded = !expanded }
-            .padding(horizontal = UiTokens.spacing * 2, vertical = UiTokens.spacing * 1.25f),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .tvFocusOutline()
+                .clickable { expanded = !expanded }
+                .padding(horizontal = UiTokens.spacing * 2, vertical = UiTokens.spacing * 1.25f),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Row(
@@ -147,14 +158,11 @@ private fun header(entry: JournalEntry): String {
     return "${entry.time}  ${entry.level.name.lowercase()}  ${entry.source}$repeats"
 }
 
-/**
- * The level as a colour from the scheme rather than a fixed hex: 1.x could hardcode four
- * colours because its log page was always dark, and this one follows the app's theme.
- */
 @Composable
-private fun JournalLevel.tone(): Color = when (this) {
-    JournalLevel.ERROR -> MaterialTheme.colorScheme.error
-    JournalLevel.WARN -> MaterialTheme.colorScheme.tertiary
-    JournalLevel.INFO -> MaterialTheme.colorScheme.primary
-    JournalLevel.DEBUG -> MaterialTheme.colorScheme.onSurfaceVariant
-}
+private fun JournalLevel.tone(): Color =
+    when (this) {
+        JournalLevel.ERROR -> MaterialTheme.colorScheme.error
+        JournalLevel.WARN -> MaterialTheme.colorScheme.tertiary
+        JournalLevel.INFO -> MaterialTheme.colorScheme.primary
+        JournalLevel.DEBUG -> MaterialTheme.colorScheme.onSurfaceVariant
+    }

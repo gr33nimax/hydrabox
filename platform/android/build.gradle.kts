@@ -71,9 +71,9 @@ extensions.configure<ApplicationExtension> {
         targetSdk = 36
         // The release pipeline passes these as Gradle properties so the tag, the artifact name and
         // the APK itself cannot disagree; without them the checked-in values are used.
-        versionCode = (findProperty("hydraboxVersionCode") as String?)?.toIntOrNull() ?: 228
+        versionCode = (findProperty("hydraboxVersionCode") as String?)?.toIntOrNull() ?: 233
         versionName =
-            (findProperty("hydraboxVersionName") as String?)?.takeIf(String::isNotBlank) ?: "2.1.1"
+            (findProperty("hydraboxVersionName") as String?)?.takeIf(String::isNotBlank) ?: "2.2.0"
         buildConfigField("String", "HYDRACORE_VERSION", "\"$hydraCoreVersion\"")
         val updateChannel = providers.gradleProperty("hydraboxUpdateChannel").getOrElse("stable")
         check(updateChannel in setOf("stable", "canary"))
@@ -141,6 +141,12 @@ extensions.configure<ApplicationExtension> {
     // native library through that class, so the app has to supply it.
     sourceSets.getByName("main").java.srcDir("src/androidMain/java")
     sourceSets.getByName("main").res.srcDir("src/androidMain/res")
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }
 
 dependencies {

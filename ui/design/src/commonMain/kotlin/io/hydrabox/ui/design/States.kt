@@ -174,7 +174,7 @@ fun WarningStrip(
                 SecondaryAction(actionLabel, onClick = onAction)
             }
             if (dismissLabel != null && onDismiss != null) {
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = onDismiss, modifier = Modifier.tvFocusOutline()) {
                     Icon(
                         HydraIcons.Close,
                         contentDescription = dismissLabel,

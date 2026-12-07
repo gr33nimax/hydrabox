@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -144,7 +145,7 @@ fun AppShell(
         val clearance = if (width == WindowClass.COMPACT) navigationHeight else 0.dp
         Row(modifier = Modifier.fillMaxSize()) {
             if (width != WindowClass.COMPACT) {
-                NavigationRail {
+                NavigationRail(modifier = Modifier.statusBarsPadding()) {
                     destinations.forEachIndexed { index, destination ->
                         NavigationRailItem(
                             selected = selected == index,
@@ -202,11 +203,11 @@ private fun FloatingNavigationBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = 24.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
+            modifier = Modifier.widthIn(max = 288.dp).fillMaxWidth(),
             shape = shape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
@@ -241,15 +242,15 @@ private fun FloatingNavigationBar(
                                 .weight(1f)
                                 .clip(shape)
                                 .selectable(selected = chosen, role = Role.Tab, onClick = { onSelect(index) })
-                                .heightIn(min = 48.dp)
-                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                                .heightIn(min = 42.dp)
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
                         ) {
-                            DestinationIcon(destination, size = 20.dp)
+                            DestinationIcon(destination, size = 18.dp)
                             Text(
                                 destination.label,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -296,39 +297,42 @@ fun DetailScreen(
     onBack: () -> Unit,
     backLabel: String,
     modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState? = null,
+    floatingActionButton: @Composable () -> Unit = {},
     actions: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     TvFocusRoot(title, Modifier.fillMaxSize()) {
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = {
-                    androidx.compose.material3.IconButton(onClick = onBack, modifier = Modifier.tvFocusOutline()) {
-                        Icon(HydraIcons.Back, contentDescription = backLabel)
-                    }
-                },
-                actions = { actions() },
-            )
-        },
-    ) { padding ->
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = if (windowClass(maxWidth.value.toInt()) == WindowClass.COMPACT) {
-                    Modifier.fillMaxWidth()
-                } else {
-                    Modifier.widthIn(max = 720.dp).fillMaxWidth()
-                },
-                verticalArrangement = Arrangement.spacedBy(UiTokens.spacing),
-                content = content,
-            )
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            snackbarHost = { snackbarHostState?.let { SnackbarHost(it) } },
+            floatingActionButton = floatingActionButton,
+            topBar = {
+                TopAppBar(
+                    title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+                    navigationIcon = {
+                        androidx.compose.material3.IconButton(onClick = onBack, modifier = Modifier.tvFocusOutline()) {
+                            Icon(HydraIcons.Back, contentDescription = backLabel)
+                        }
+                    },
+                    actions = { actions() },
+                )
+            },
+        ) { padding ->
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Column(
+                    modifier = if (windowClass(maxWidth.value.toInt()) == WindowClass.COMPACT) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier.widthIn(max = 720.dp).fillMaxWidth()
+                    },
+                    verticalArrangement = Arrangement.spacedBy(UiTokens.spacing),
+                    content = content,
+                )
+            }
         }
     }
-}
-
 }

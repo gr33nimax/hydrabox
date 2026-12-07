@@ -72,7 +72,6 @@
     <string name="sources_empty_title">No subscriptions</string>
     <string name="sources_empty_body">A subscription is a link from your VPN provider. Add one to get servers.</string>
     <string name="sources_edit_title">Edit subscription</string>
-    <string name="sources_edit_link_hint">Leave it as it is to keep the same address.</string>
 
     <string name="settings_connection">Connection</string>
     <string name="settings_notification">Ongoing notification</string>
@@ -183,13 +182,12 @@ Subscriptions, profiles, selected servers, settings, diagnostic logs, and downlo
 
 - Subscription imports and refreshes contact the address supplied by the user. That server can see normal request information, including the IP address.
 - Client and routing-rule update checks contact GitHub and the sources named in the interface.
-- An HTTPS HydraBox JWE link automatically sends its provider an origin-scoped pseudonymous device ID. It is derived on Android without exposing the raw Android ID to Flutter, differs between providers, and is stripped on cross-origin redirects. Ordinary third-party subscriptions send an HWID only when the user enables that profile option.
+- An HTTPS HydraBox JWE link automatically sends its provider an origin-scoped pseudonymous device ID. It is derived on Android without exposing the raw Android ID, differs between providers, and is stripped on cross-origin redirects. Ordinary third-party subscriptions send an HWID only when the user enables that profile option.
 
 ## Android permissions
 
 - **VPN service** creates the system VPN tunnel.
-- **QUERY_ALL_PACKAGES** is used only to display installed apps for split tunneling. The app list is not sent to HydraBox maintainers.
-- **Camera** is used only to scan QR codes.
+- **Installed apps** are queried only to display installed apps for split tunneling. The app list is not sent to HydraBox maintainers.
 - **Notifications** display VPN service state.
 - **APK installation** is used only for user-approved updates. Android shows a separate system confirmation.
 
@@ -209,7 +207,6 @@ Logs are stored locally until the user exports or sends them. Review exported fi
     <string name="language_system">Follow the system</string>
     <string name="language_ru">Russian</string>
     <string name="language_en">English</string>
-    <string name="apps_mode_title">How the chosen apps are treated</string>
     <string name="apps_mode_off">Every app uses the VPN</string>
     <string name="apps_mode_off_hint">The choice below is ignored</string>
     <string name="apps_mode_bypass">Chosen apps go direct</string>
@@ -341,18 +338,15 @@ Logs are stored locally until the user exports or sends them. Review exported fi
     <string name="sources_updated">Updated %1$s</string>
     <string name="servers_stale_list">The list from %1$s has not been updated</string>
     <string name="home_exit_checking">Checking address…</string>
-    <string name="sources_copy_link">Copy the link</string>
     <string name="servers_order_source">As listed</string>
     <string name="servers_order_latency">By delay</string>
     <string name="servers_order_name">By name</string>
     <string name="sources_share">Share as a QR code</string>
-    <string name="home_row_route">Route</string>
     <string name="home_row_exit">Public IP</string>
     <string name="home_row_plan">Allowance</string>
     <string name="home_plan_unlimited">∞</string>
     <string name="home_days_left_unlimited">∞ days left</string>
     <string name="home_plan_expired">Expired</string>
-    <string name="home_row_mode">Connection mode</string>
     <string name="home_mode_vpn">VPN</string>
     <string name="home_mode_proxy">Proxy</string>
     <string name="home_plan_until">Until %1$s</string>
@@ -386,4 +380,26 @@ Logs are stored locally until the user exports or sends them. Review exported fi
     <string name="update_available_body">HydraBox %1$s is available. Open settings to download and install it.</string>
     <string name="update_open_settings">Open updates</string>
     <string name="update_later">Later</string>
+    <string name="home_mode_vpn_label">System VPN</string>
+    <string name="home_mode_proxy_label">Local proxy</string>
+    <string name="home_mode_vpn_full">All device traffic</string>
+    <string name="home_mode_bypass_apps">Selected apps excluded</string>
+    <string name="home_mode_only_apps">Selected apps only</string>
+    <string name="home_mode_proxy_apps">Selected apps only</string>
+    <string name="servers_empty_search">No matching servers</string>
+    <string name="servers_clear_search">Clear search</string>
+    <string name="sources_copy">Copy</string>
+    <string name="sources_copied">Link copied</string>
+    <string name="sources_more">More</string>
+    <string name="sources_identifiers">Device identifiers</string>
+    <string name="settings_group_main">General</string>
+    <string name="settings_group_system">System and diagnostics</string>
+    <string name="settings_dns_hint">How addresses are resolved</string>
+    <string name="settings_routing_hint">Direct routes and exclusions</string>
+    <string name="settings_network">Network and compatibility</string>
+    <string name="settings_network_hint">Tunnel and transport parameters</string>
+    <string name="settings_port_hint">Enter a port between 1024 and 65535</string>
+    <string name="apps_seg_off">All</string>
+    <string name="apps_seg_bypass">Exclude</string>
+    <string name="apps_seg_only">Only</string>
 </resources>

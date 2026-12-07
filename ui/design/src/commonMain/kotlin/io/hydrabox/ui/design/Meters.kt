@@ -1,16 +1,21 @@
 package io.hydrabox.ui.design
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -47,7 +52,7 @@ fun QuotaMeter(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing),
         ) {
             Text(
                 label,
@@ -55,9 +60,16 @@ fun QuotaMeter(
                 color = scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
             caption?.let {
-                Text(it, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1)
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         // A plan without a cap has no proportion to draw: an empty track would read as "none
@@ -87,27 +99,48 @@ fun Sparkline(
     down: List<Long>,
     up: List<Long>,
     modifier: Modifier = Modifier,
+    downLabel: String? = null,
+    upLabel: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Canvas(modifier = modifier.fillMaxWidth().height(44.dp)) {
-        val peak = maxOf(down.maxOrNull() ?: 0L, up.maxOrNull() ?: 0L, 1L).toFloat()
-        val baseline = size.height - 1f
-        drawLine(
-            color = scheme.outlineVariant,
-            start = Offset(0f, baseline),
-            end = Offset(size.width, baseline),
-            strokeWidth = 1f,
-        )
-        listOf(down to scheme.primary, up to scheme.tertiary).forEach { (series, colour) ->
-            if (series.size < 2) return@forEach
-            val step = size.width / (series.size - 1).toFloat()
-            val path = Path()
-            series.forEachIndexed { index, value ->
-                val x = step * index
-                val y = baseline - (value.toFloat() / peak) * (size.height - 4f)
-                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UiTokens.spacing)) {
+        if (downLabel != null || upLabel != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing * 2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                downLabel?.let { LegendDot(scheme.primary, it) }
+                upLabel?.let { LegendDot(scheme.tertiary, it) }
             }
-            drawPath(path, colour, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
         }
+        Canvas(modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            val peak = maxOf(down.maxOrNull() ?: 0L, up.maxOrNull() ?: 0L, 1L).toFloat()
+            val baseline = size.height - 1f
+            drawLine(
+                color = scheme.outlineVariant,
+                start = Offset(0f, baseline),
+                end = Offset(size.width, baseline),
+                strokeWidth = 1f,
+            )
+            listOf(down to scheme.primary, up to scheme.tertiary).forEach { (series, colour) ->
+                if (series.size < 2) return@forEach
+                val step = size.width / (series.size - 1).toFloat()
+                val path = Path()
+                series.forEachIndexed { index, value ->
+                    val x = step * index
+                    val y = baseline - (value.toFloat() / peak) * (size.height - 4f)
+                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                drawPath(path, colour, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendDot(color: androidx.compose.ui.graphics.Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

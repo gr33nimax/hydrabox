@@ -69,7 +69,6 @@
     <string name="sources_empty_title">Подписок нет</string>
     <string name="sources_empty_body">Подписка — это ссылка от вашего VPN-провайдера. Добавьте её, чтобы появились серверы.</string>
     <string name="sources_edit_title">Изменить подписку</string>
-    <string name="sources_edit_link_hint">Оставьте как есть, чтобы не менять адрес.</string>
     <string name="settings_connection">Подключение</string>
     <string name="settings_notification">Уведомление о подключении</string>
     <string name="settings_mode_vpn">VPN</string>
@@ -179,13 +178,12 @@ HydraBox предоставляется **как есть**. Мы исправл
 
 - При импорте и обновлении подписки запрос отправляется по указанному пользователем адресу. Владелец этого сервера видит обычные данные сетевого запроса, включая IP-адрес.
 - Проверка обновлений клиента и правил обращается к GitHub и указанным в интерфейсе источникам.
-- Для HTTPS-ссылки HydraBox JWE автоматически отправляется псевдонимный идентификатор устройства, отдельный для origin провайдера. Он вычисляется нативно Android без передачи исходного Android ID во Flutter, различается между провайдерами и удаляется при cross-origin redirect. Обычные сторонние подписки получают HWID только при включении этой опции пользователем.
+- Для HTTPS-ссылки HydraBox JWE автоматически отправляется псевдонимный идентификатор устройства, отдельный для origin провайдера. Он вычисляется на Android без передачи исходного Android ID, различается между провайдерами и удаляется при cross-origin redirect. Обычные сторонние подписки получают HWID только при включении этой опции пользователем.
 
 ## Разрешения Android
 
 - **VPN service** создаёт системный VPN-туннель.
-- **QUERY_ALL_PACKAGES** используется только для показа установленных приложений в раздельной маршрутизации. Список приложений не отправляется разработчикам HydraBox.
-- **Камера** используется только для сканирования QR-кодов.
+- **Установленные приложения** используются только для показа списка приложений в раздельной маршрутизации. Список приложений не отправляется разработчикам HydraBox.
 - **Уведомления** показывают состояние VPN-сервиса.
 - **Установка APK** используется только для обновления, которое подтвердил пользователь. Android отдельно показывает системное окно установки.
 
@@ -205,7 +203,6 @@ HydraBox предоставляется **как есть**. Мы исправл
     <string name="language_system">Как в системе</string>
     <string name="language_ru">Русский</string>
     <string name="language_en">English</string>
-    <string name="apps_mode_title">Что делать с выбранными приложениями</string>
     <string name="apps_mode_off">Все приложения через VPN</string>
     <string name="apps_mode_off_hint">Выбор ниже не учитывается</string>
     <string name="apps_mode_bypass">Выбранные приложения — напрямую</string>
@@ -337,18 +334,15 @@ HydraBox предоставляется **как есть**. Мы исправл
     <string name="sources_updated">Обновлено %1$s</string>
     <string name="servers_stale_list">Список «%1$s» не обновлялся</string>
     <string name="home_exit_checking">Проверяю адрес…</string>
-    <string name="sources_copy_link">Скопировать ссылку</string>
     <string name="servers_order_source">Как в подписке</string>
     <string name="servers_order_latency">По задержке</string>
     <string name="servers_order_name">По имени</string>
     <string name="sources_share">Показать QR-код</string>
-    <string name="home_row_route">Маршрут</string>
     <string name="home_row_exit">Внешний IP</string>
     <string name="home_row_plan">Лимит</string>
     <string name="home_plan_unlimited">∞</string>
     <string name="home_days_left_unlimited">Осталось ∞ дн.</string>
     <string name="home_plan_expired">Истекла</string>
-    <string name="home_row_mode">Режим подключения</string>
     <string name="home_mode_vpn">VPN</string>
     <string name="home_mode_proxy">Прокси</string>
     <string name="home_plan_until">До %1$s</string>
@@ -382,4 +376,26 @@ HydraBox предоставляется **как есть**. Мы исправл
     <string name="update_available_body">Вышел HydraBox %1$s. Откройте настройки, чтобы скачать и установить обновление.</string>
     <string name="update_open_settings">К обновлениям</string>
     <string name="update_later">Позже</string>
+    <string name="home_mode_vpn_label">Системный VPN</string>
+    <string name="home_mode_proxy_label">Локальный прокси</string>
+    <string name="home_mode_vpn_full">Весь трафик устройства</string>
+    <string name="home_mode_bypass_apps">Часть программ напрямую</string>
+    <string name="home_mode_only_apps">Только выбранные программы</string>
+    <string name="home_mode_proxy_apps">Только выбранные программы</string>
+    <string name="servers_empty_search">Ничего не найдено</string>
+    <string name="servers_clear_search">Сбросить поиск</string>
+    <string name="sources_copy">Копировать</string>
+    <string name="sources_copied">Ссылка скопирована</string>
+    <string name="sources_more">Ещё</string>
+    <string name="sources_identifiers">Идентификаторы устройства</string>
+    <string name="settings_group_main">Основное</string>
+    <string name="settings_group_system">Система и отладка</string>
+    <string name="settings_dns_hint">Как определяются адреса</string>
+    <string name="settings_routing_hint">Правила обхода и исключения</string>
+    <string name="settings_network">Сеть и совместимость</string>
+    <string name="settings_network_hint">Параметры туннеля и транспорта</string>
+    <string name="settings_port_hint">Укажите порт от 1024 до 65535</string>
+    <string name="apps_seg_off">Все</string>
+    <string name="apps_seg_bypass">Исключить</string>
+    <string name="apps_seg_only">Только</string>
 </resources>

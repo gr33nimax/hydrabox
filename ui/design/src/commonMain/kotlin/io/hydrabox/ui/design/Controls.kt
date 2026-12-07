@@ -15,7 +15,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -28,13 +34,20 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** The action a screen wants pressed. One per screen region, never two side by side. */
@@ -89,6 +102,59 @@ fun ActionRow(
     modifier = modifier.fillMaxWidth(),
 ) { content() }
 
+/** Tonal Material 3 Expressive segmented pill choice. */
+@Composable
+fun <T> SegmentedChoice(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = CircleShape,
+        color = scheme.surfaceContainerHigh,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().selectableGroup().padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            options.forEach { (value, label) ->
+                val chosen = selected == value
+                Surface(
+                    shape = CircleShape,
+                    color = if (chosen) scheme.secondaryContainer else Color.Transparent,
+                    contentColor = if (chosen) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(CircleShape)
+                        .selectable(selected = chosen, role = Role.Tab, onClick = { onSelect(value) })
+                        .tvFocusOutline(),
+                ) {
+                    Row(
+                        modifier = Modifier.heightIn(min = 34.dp).padding(horizontal = 10.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (chosen) {
+                            Icon(HydraIcons.Check, contentDescription = null, modifier = Modifier.size(15.dp))
+                        }
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** A single-line or multi-line input. Labels say what goes in, not which format parses. */
 @Composable
 fun HydraField(
@@ -97,15 +163,23 @@ fun HydraField(
     label: String,
     modifier: Modifier = Modifier,
     supporting: String? = null,
+    isError: Boolean = false,
     singleLine: Boolean = true,
     minLines: Int = 1,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: @Composable (() -> Unit)? = null,
 ) = OutlinedTextField(
     value = value,
     onValueChange = onValueChange,
     label = { Text(label) },
     supportingText = supporting?.let { { Text(it) } },
+    isError = isError,
     singleLine = singleLine,
     minLines = minLines,
+    keyboardOptions = keyboardOptions,
+    visualTransformation = visualTransformation,
+    trailingIcon = trailingIcon,
     shape = MaterialTheme.shapes.medium,
     modifier = modifier.fillMaxWidth().tvFocusOutline(),
 )
@@ -153,6 +227,7 @@ fun OptionRow(
 ) = HydraRow(
     title = title,
     supporting = supporting,
+    leading = null,
     tone = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
     onClick = onClick,
     trailing = {
@@ -179,7 +254,7 @@ fun ChoiceDialog(
         // Six options and a large font scale do not fit a dialog on a short screen, and an
         // AlertDialog does not scroll its own content.
         Column(
-            verticalArrangement = Arrangement.spacedBy(UiTokens.spacing),
+            verticalArrangement = Arrangement.spacedBy(UiTokens.groupGap),
             modifier = Modifier.verticalScroll(rememberScrollState()),
             content = content,
         )
@@ -199,12 +274,27 @@ fun InputDialog(
     dismissLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    supporting: String? = null,
+    isError: Boolean = false,
+    confirmEnabled: Boolean = value.isNotBlank(),
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) = AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(title) },
-    text = { HydraField(value = value, onValueChange = onValueChange, label = label) },
+    text = {
+        HydraField(
+            value = value,
+            onValueChange = onValueChange,
+            label = label,
+            supporting = supporting,
+            isError = isError,
+            keyboardOptions = keyboardOptions,
+            visualTransformation = visualTransformation,
+        )
+    },
     confirmButton = {
-        TextButton(onClick = onConfirm, enabled = value.isNotBlank(), modifier = Modifier.tvFocusOutline()) { Text(confirmLabel) }
+        TextButton(onClick = onConfirm, enabled = confirmEnabled, modifier = Modifier.tvFocusOutline()) { Text(confirmLabel) }
     },
     dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocusOutline()) { Text(dismissLabel) } },
     shape = MaterialTheme.shapes.extraLarge,
@@ -213,12 +303,6 @@ fun InputDialog(
 /**
  * One server in a list: what it is called, what it is and how fast it answered, whether it is
  * the one.
- *
- * Both lines belong to the name's own column: the name stays on one line, the figure sits
- * under it. Provider names are long, share a suffix and do not break at anything: two lines of
- * `amneziawg-desktop-gr33nima` + `x` reads worse than one line that ends in an ellipsis, and
- * the part that tells two servers apart is at the front — which is exactly what a trailing
- * "RTT до TURN edge: 32 мс · устарело" used to cover up.
  */
 @Composable
 fun ServerRow(
@@ -230,12 +314,15 @@ fun ServerRow(
     measuring: Boolean = false,
     /** The flag the subscription put in front of the name, when it put one there. */
     flag: String? = null,
+    latencyBadge: String? = null,
+    latencyColor: Color? = null,
 ) = HydraRow(
     title = name,
     supporting = detail,
     leading = icon,
     leadingFlag = flag,
-    tone = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+    tone = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+    shape = RoundedCornerShape(if (selected) UiTokens.selectedRadius else UiTokens.innerCorner),
     onClick = onClick,
     titleMaxLines = 1,
     trailing = {
@@ -246,6 +333,18 @@ fun ServerRow(
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.primary,
                 )
+            } else if (latencyBadge != null && latencyColor != null) {
+                Surface(
+                    shape = RoundedCornerShape(percent = 50),
+                    color = latencyColor.copy(alpha = 0.14f),
+                ) {
+                    Text(
+                        latencyBadge,
+                        style = UiTokens.figures(MaterialTheme.typography.labelMedium),
+                        color = latencyColor,
+                        modifier = Modifier.padding(horizontal = UiTokens.spacing, vertical = 3.dp),
+                    )
+                }
             }
             if (selected) {
                 Icon(

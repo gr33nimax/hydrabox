@@ -300,9 +300,5 @@ fun planTerm(source: SubscriptionSummary?): String =
 
 /** The same window on the subscription card, where the date itself has room to be shown. */
 @Composable
-fun planValidity(source: SubscriptionSummary): String {
-    val until =
-        source.expiresAt?.let { stringResource(Res.string.home_plan_until, it) }
-            ?: return planTerm(source)
-    return until + " · " + planTerm(source)
-}
+fun planValidity(source: SubscriptionSummary): String =
+    source.expiresAt?.let { stringResource(Res.string.home_plan_until, it) } ?: planTerm(source)
