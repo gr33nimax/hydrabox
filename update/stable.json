@@ -1,25 +1,25 @@
 {
   "schema": 1,
   "channel": "stable",
-  "versionCode": 228,
-  "versionName": "2.1.1",
-  "releaseTag": "v2.1.1-stable.18",
-  "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.1.1-stable.18/hydrabox-v2.1.1-stable.18-universal.apk",
-  "sha256": "082624f9902437ee514e181a4644c23538715bfea88c010494f6c041bac3f24c",
+  "versionCode": 233,
+  "versionName": "2.2.0",
+  "releaseTag": "v2.2.0-stable.19",
+  "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-stable.19/hydrabox-v2.2.0-stable.19-universal.apk",
+  "sha256": "2940f4ce23fb8b2c5e0c84490cb700eb9c769c19d883e3060e0b0ff0a1920f4d",
   "certificateSha256": "492A8A0FCBF0AA7CE26BEC615394E0C1EB263ED4313F4BF86ED4418D75159601",
   "keyId": "hydrabox-update-1",
   "artifacts": {
     "arm64-v8a": {
-      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.1.1-stable.18/hydrabox-v2.1.1-stable.18-arm64-v8a.apk",
-      "sha256": "f90cc86659264a98412b0d1c94afbd1561cf4503a292d7a10067882cd2d8371b"
+      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-stable.19/hydrabox-v2.2.0-stable.19-arm64-v8a.apk",
+      "sha256": "557240ca4634caab46468e8a9982644d0d41c019d5eb068ad3b50e705575e1d9"
     },
     "armeabi-v7a": {
-      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.1.1-stable.18/hydrabox-v2.1.1-stable.18-armeabi-v7a.apk",
-      "sha256": "647f861a4947d05cf9a09a6df7406a3695fb3f3fb7a02ec2fd4305257913dd5f"
+      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-stable.19/hydrabox-v2.2.0-stable.19-armeabi-v7a.apk",
+      "sha256": "553064fd31b6b66f94ba6a17289b2fea1b509fd237095320e1608e576fad56a0"
     },
     "x86_64": {
-      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.1.1-stable.18/hydrabox-v2.1.1-stable.18-x86_64.apk",
-      "sha256": "03ac4dbb718d9a92988d0a664f1e194976dc45bae56454e504d851231d2455aa"
+      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-stable.19/hydrabox-v2.2.0-stable.19-x86_64.apk",
+      "sha256": "7e1c2293109f0db764442d4912e9371e8ffed4abe49ccd0a8c04574d3b7e3cdf"
     }
   }
 }
