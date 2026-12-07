@@ -1,25 +1,25 @@
 {
   "schema": 1,
   "channel": "canary",
-  "versionCode": 232,
-  "versionName": "2.1.1",
-  "releaseTag": "v2.1.1-canary.17",
-  "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.1.1-canary.17/hydrabox-v2.1.1-canary.17-universal.apk",
-  "sha256": "890b0947a89e92329d7a70ecd8f7e6ae5eacd38f939a10ba00d55fc18acc09e8",
+  "versionCode": 234,
+  "versionName": "2.2.0",
+  "releaseTag": "v2.2.0-canary.18",
+  "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-canary.18/hydrabox-v2.2.0-canary.18-universal.apk",
+  "sha256": "3b51501b1deab66dff6082764c82bfbfa9b4bd67d2ef252e83879d7bace8b288",
   "certificateSha256": "492A8A0FCBF0AA7CE26BEC615394E0C1EB263ED4313F4BF86ED4418D75159601",
   "keyId": "hydrabox-update-1",
   "artifacts": {
     "arm64-v8a": {
-      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.1.1-canary.17/hydrabox-v2.1.1-canary.17-arm64-v8a.apk",
-      "sha256": "46b9b657547d95b447412ae71cf463c27ed90a8de041cfce3b186bb90675ba1b"
+      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-canary.18/hydrabox-v2.2.0-canary.18-arm64-v8a.apk",
+      "sha256": "2194654588558493dd3bfd7ba32bd4dc1b50630df8394aca05833d841d28f443"
     },
     "armeabi-v7a": {
-      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.1.1-canary.17/hydrabox-v2.1.1-canary.17-armeabi-v7a.apk",
-      "sha256": "651bfa8214dc8a9297c2238bffa06cf58ff523e515f3329b0c10a02569a77362"
+      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-canary.18/hydrabox-v2.2.0-canary.18-armeabi-v7a.apk",
+      "sha256": "3a7368595edd4217b0888aa828fb21180fe7a4ab6e4f7597f3e5da6cc8d72c1e"
     },
     "x86_64": {
-      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.1.1-canary.17/hydrabox-v2.1.1-canary.17-x86_64.apk",
-      "sha256": "89bd2df07c6ef305f8320c207f29c2fb11234718f61b66a633448da13a434638"
+      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-canary.18/hydrabox-v2.2.0-canary.18-x86_64.apk",
+      "sha256": "cb1b65a5780cc98db71473f8b5dc13ce5a4dec5489435898cf8fd941271482db"
     }
   }
 }
