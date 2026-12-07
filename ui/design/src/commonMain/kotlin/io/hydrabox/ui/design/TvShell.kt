@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -22,9 +24,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
@@ -47,6 +52,8 @@ internal fun TvShell(
     val navigation = remember(destinations.size) { List(destinations.size) { FocusRequester() } }
     val page = remember { FocusRequester() }
     val input = LocalInputModeManager.current
+    val focusManager = LocalFocusManager.current
+    val navHasFocus = remember { booleanArrayOf(false) }
     LaunchedEffect(Unit) {
         input.requestInputMode(InputMode.Keyboard)
         withFrameNanos { }
@@ -54,7 +61,12 @@ internal fun TvShell(
     }
     Row(modifier.fillMaxSize()) {
         Column(
-            Modifier.width(208.dp).fillMaxHeight().focusGroup().padding(end = 16.dp),
+            Modifier
+                .width(208.dp)
+                .fillMaxHeight()
+                .onFocusChanged { navHasFocus[0] = it.hasFocus }
+                .focusGroup()
+                .padding(end = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             destinations.forEachIndexed { index, destination ->
@@ -70,7 +82,13 @@ internal fun TvShell(
                     }.tvFocusOutline(),
                 ) {
                     Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(destination.icon, contentDescription = null)
+                        if (destination.attention) {
+                            BadgedBox(badge = { Badge() }) {
+                                Icon(destination.icon, contentDescription = null)
+                            }
+                        } else {
+                            Icon(destination.icon, contentDescription = null)
+                        }
                         Text(destination.label, style = MaterialTheme.typography.titleMedium)
                     }
                 }
@@ -80,7 +98,10 @@ internal fun TvShell(
             BoxWithConstraints(
                 Modifier.fillMaxSize().padding(padding).onKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionLeft) {
-                        navigation[selected].requestFocus()
+                        val moved = focusManager.moveFocus(FocusDirection.Left)
+                        if (!moved || navHasFocus[0]) {
+                            navigation[selected].requestFocus()
+                        }
                         true
                     } else false
                 }.focusRequester(page).focusGroup(),

@@ -1,22 +1,23 @@
-﻿package io.hydrabox.ui.app
+package io.hydrabox.ui.app
 
 import io.hydrabox.ui.design.tvFocusOutline
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -39,8 +40,8 @@ import io.hydrabox.ui.design.ConnectionVisualState
 import io.hydrabox.ui.design.ControlSignal
 import io.hydrabox.ui.design.ControlTone
 import io.hydrabox.ui.design.EmptyState
-import io.hydrabox.ui.design.FactRow
 import io.hydrabox.ui.design.HydraIcons
+import io.hydrabox.ui.design.HydraRow
 import io.hydrabox.ui.design.RefreshButton
 import io.hydrabox.ui.design.SecondaryAction
 import io.hydrabox.ui.design.SectionGroup
@@ -49,16 +50,8 @@ import io.hydrabox.ui.design.UiTokens
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The cockpit.
- *
- * One instrument in the middle that says what the tunnel is doing and, by the speed of its
- * ring, how much it is carrying; four readings under it, each the shortest true answer to a
- * question a person actually has вЂ” where does this come out, through what, what does the
- * plan still allow, what is left outside the tunnel. The subscription owns the top line
- * because it is the thing that expires.
- *
- * Nothing here repeats itself: a fact appears on this screen once, and the row it appears in
- * opens the screen that holds the rest of it.
+ * The cockpit: subscription pill at the top, centered aperture with live traffic and exit IP
+ * pills in the middle, and two uniform M3 Expressive cards at the bottom (Route and Mode).
  */
 @Composable
 fun HomeScreen(
@@ -91,8 +84,6 @@ fun HomeScreen(
                     onPrimary = onAddSource,
                 )
             } else {
-                // With one source the refresh has one possible target; with several, picking the
-                // head of the list would refresh a subscription the person did not name.
                 val only = state.sources.singleOrNull()
                 EmptyState(
                     icon = HydraIcons.Server,
@@ -116,7 +107,6 @@ fun HomeScreen(
                 .heightIn(min = height)
                 .padding(horizontal = UiTokens.spacing * 2, vertical = UiTokens.spacing * 1.5f),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
     ) {
         PlanHeader(
             source = source,
@@ -124,26 +114,22 @@ fun HomeScreen(
             onOpen = onOpenSources,
             onRefresh = { source?.let { actions.onRefreshSource(it.id) } },
         )
-        Instrument(state, actions, onOpenServers, onOpenTraffic, source, controlSize(width, height))
-        Readings(state, actions, source, onOpenServers, onOpenSources, onOpenMode)
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Instrument(state, actions, onOpenServers, onOpenTraffic, source, controlSize(width, height))
+        }
+        Readings(state, source, onOpenServers, onOpenMode)
     }
 }
 
-/**
- * How big the aperture is allowed to be: a share of the width, capped by a share of the
- * height, so the proportion survives a short screen and a tablet alike. It carries the state
- * words inside it now, which is why it is allowed more of the width than a bare disc was.
- */
 private fun controlSize(
     width: Dp,
     height: Dp,
-): Dp = minOf(width * 0.68f, height * 0.36f).coerceIn(168.dp, 268.dp)
+): Dp = minOf(width * 0.68f, height * 0.38f).coerceIn(172.dp, 268.dp)
 
-/**
- * The plan, on the top line, because it is the only thing on this screen that runs out. The
- * name opens what it is made of; the button beside it asks the provider again and turns while
- * it does.
- */
 @Composable
 private fun PlanHeader(
     source: SubscriptionSummary?,
@@ -155,22 +141,51 @@ private fun PlanHeader(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing),
 ) {
-    Column(
-        modifier = Modifier.weight(1f).tvFocusOutline().clickable(onClick = onOpen).padding(vertical = UiTokens.spacing / 2),
-        verticalArrangement = Arrangement.spacedBy(1.dp),
+    val planLabel = stringResource(Res.string.home_row_plan)
+    Surface(
+        onClick = onOpen,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.weight(1f).tvFocusOutline(),
     ) {
-        Text(
-            source?.name ?: stringResource(Res.string.sources_title),
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        source?.updatedAt?.let {
+        Row(
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = UiTokens.spacing * 1.75f, vertical = UiTokens.spacing * 1.25f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing * 1.25f),
+        ) {
+            Icon(
+                HydraIcons.Subscription,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
             Text(
-                stringResource(Res.string.sources_updated, it),
-                style = UiTokens.figures(MaterialTheme.typography.labelMedium),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                source?.name ?: stringResource(Res.string.sources_title),
+                style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            source?.let {
+                Surface(
+                    shape = RoundedCornerShape(percent = 50),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.semantics { contentDescription = planLabel },
+                ) {
+                    Text(
+                        planAllowance(it),
+                        style = UiTokens.figures(MaterialTheme.typography.labelMedium),
+                        color = if (it.problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = UiTokens.spacing, vertical = 3.dp),
+                    )
+                }
+            }
+            Icon(
+                HydraIcons.Chevron,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -183,7 +198,6 @@ private fun PlanHeader(
     }
 }
 
-/** The aperture and the words that belong inside it, and nothing else in the middle. */
 @Composable
 private fun Instrument(
     state: ScreenState,
@@ -195,10 +209,15 @@ private fun Instrument(
 ) {
     val connection = state.connection
     val traffic = (connection as? Connection.Connected)?.traffic?.takeIf { it.available }
+    val exitFlag =
+        state.exit.countryCode?.takeIf { connection is Connection.Connected && state.exit.address != null }?.let {
+            state.exit.flag
+        }
+    val exitLabel = stringResource(Res.string.home_row_exit)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(UiTokens.spacing),
-        modifier = Modifier.padding(vertical = UiTokens.spacing * 2),
+        verticalArrangement = Arrangement.spacedBy(UiTokens.spacing * 1.25f),
+        modifier = Modifier.padding(vertical = UiTokens.spacing),
     ) {
         ConnectionControl(
             tone = connection.tone(),
@@ -208,8 +227,6 @@ private fun Instrument(
             stateDescription = connectionTitle(connection),
             onClick = { dispatchHomeAction(connection, source?.id, actions, onOpenServers) },
             size = size,
-            // The ring is fed the measurements rather than a decorative phase: rates for the
-            // speed it turns at, the quota for the arc on its outer track.
             signal =
                 ControlSignal(
                     downRate = traffic?.downlinkRate ?: 0L,
@@ -226,13 +243,72 @@ private fun Instrument(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        traffic?.let {
-            Text(
-                stringResource(Res.string.home_rates, it.downlink, it.uplink),
-                style = UiTokens.figures(MaterialTheme.typography.bodyMedium),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.tvFocusOutline().clickable(onClick = onOpenTraffic),
-            )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(UiTokens.spacing * 0.75f),
+        ) {
+            traffic?.let {
+                Surface(
+                    onClick = onOpenTraffic,
+                    shape = RoundedCornerShape(percent = 50),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.tvFocusOutline(),
+                ) {
+                    Row(
+                        modifier = Modifier.heightIn(min = 38.dp).padding(horizontal = UiTokens.spacing * 2, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing),
+                    ) {
+                        Icon(
+                            HydraIcons.Traffic,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            stringResource(Res.string.home_rates, it.downlink, it.uplink),
+                            style = UiTokens.figures(MaterialTheme.typography.labelLarge),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+            if (connection is Connection.Connected) {
+                Surface(
+                    onClick = actions.onRefreshExit,
+                    shape = RoundedCornerShape(percent = 50),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.tvFocusOutline().semantics { contentDescription = exitLabel },
+                ) {
+                    Row(
+                        modifier = Modifier.heightIn(min = 34.dp).padding(horizontal = UiTokens.spacing * 1.75f, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing),
+                    ) {
+                        if (exitFlag != null) {
+                            Text(exitFlag, style = MaterialTheme.typography.bodyMedium)
+                        } else {
+                            Icon(
+                                HydraIcons.Globe,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text(
+                            exitValue(state),
+                            style = UiTokens.figures(MaterialTheme.typography.labelMedium),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            HydraIcons.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(13.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         }
         connectionHint(connection)?.let {
             Text(
@@ -246,20 +322,11 @@ private fun Instrument(
     }
 }
 
-/**
- * The four readings.
- *
- * Each one is the answer to a question and the way to the screen that owns it: where the
- * traffic goes out and through what, what the plan still allows, and what is not in the
- * tunnel at all. A reading is never a fact the aperture already showed.
- */
 @Composable
 private fun Readings(
     state: ScreenState,
-    actions: AppActions,
     source: SubscriptionSummary?,
     onOpenServers: () -> Unit,
-    onOpenSources: () -> Unit,
     onOpenMode: () -> Unit,
 ) {
     val server = state.connection.server
@@ -269,48 +336,117 @@ private fun Readings(
     val routeServer = if (server?.auto == true) {
         state.servers.asSequence().flatMap { it.servers.asSequence() }.firstOrNull { it.id == server.resolvedTag }
     } else server
+    val latencyText = serverSupportingLatency(server)
+    val latencyColor = latencyBadgeColor(routeServer ?: server)
+    val settings = state.settings
+    val proxyOnly = settings?.proxyOnly == true
+    val outsideCount = settings?.appsOutsideTunnel ?: 0
+    val outsideDesc = outsideCount.takeIf { it > 0 }?.let { stringResource(Res.string.home_mode_outside, it) }
+
     SectionGroup {
-        FactRow(
-            label = stringResource(Res.string.home_row_route),
-            value = routeMark?.second ?: routeName ?: stringResource(Res.string.home_value_unknown),
-            flag = routeMark?.first,
-            headerDetail = if (server?.auto == true) stringResource(Res.string.server_auto) else null,
-            headerIcon = HydraIcons.Bolt,
-            detail = serverProtocolLabel(routeServer),
-            secondaryDetail = serverSupportingLatency(server),
-            onClick = onOpenServers,
-            valueMaxLines = Int.MAX_VALUE,
-            detailMaxLines = Int.MAX_VALUE,
-        )
-        FactRow(
-            label = stringResource(Res.string.home_row_exit),
-            value = exitValue(state),
-            valueDetail =
-                state.exit.countryCode?.takeIf { state.connection is Connection.Connected && state.exit.address != null }?.let { code ->
-                    listOfNotNull(state.exit.flag, code).joinToString(" ")
+        HydraRow(
+            title = routeMark?.second ?: routeName ?: stringResource(Res.string.home_value_unknown),
+            supporting =
+                when {
+                    server?.auto == true -> stringResource(Res.string.server_auto)
+                    else -> serverProtocolLabel(routeServer) ?: source?.name
                 },
-            trailingIcon = HydraIcons.Refresh,
-            // Asking again is the only thing this row can do that the screen cannot: an address
-            // that was true a network ago is worth re-checking.
-            onClick = actions.onRefreshExit,
+            leading = HydraIcons.Server,
+            leadingFlag = routeMark?.first,
+            tone = MaterialTheme.colorScheme.surfaceContainerHigh,
+            titleMaxLines = 1,
+            onClick = onOpenServers,
+            trailing = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing),
+                ) {
+                    if (latencyText != null) {
+                        Surface(
+                            shape = RoundedCornerShape(percent = 50),
+                            color = latencyColor.copy(alpha = 0.14f),
+                        ) {
+                            Text(
+                                latencyText,
+                                style = UiTokens.figures(MaterialTheme.typography.labelMedium),
+                                color = latencyColor,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = UiTokens.spacing, vertical = 3.dp),
+                            )
+                        }
+                    }
+                    Icon(
+                        HydraIcons.Chevron,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
         )
-        FactRow(
-            label = stringResource(Res.string.home_row_plan),
-            value = source?.let { planAllowance(it) } ?: stringResource(Res.string.home_value_unknown),
-            valueDetail = source?.let { planTerm(it) },
-            accent = source?.problem?.let { MaterialTheme.colorScheme.error },
-            onClick = onOpenSources,
-        )
-        FactRow(
-            label = stringResource(Res.string.home_row_mode),
-            value = modeValue(state.settings),
-            valueDetail = modeDetail(state.settings),
+        HydraRow(
+            title = modeValue(settings),
+            supporting = modeDetail(settings),
+            leading = if (proxyOnly) HydraIcons.Server else HydraIcons.Shield,
+            tone = MaterialTheme.colorScheme.surfaceContainerLow,
+            titleMaxLines = 1,
             onClick = onOpenMode,
+            trailing = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing),
+                ) {
+                    if (!proxyOnly && outsideCount > 0 && outsideDesc != null) {
+                        Surface(
+                            shape = RoundedCornerShape(percent = 50),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.semantics { contentDescription = outsideDesc },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = UiTokens.spacing, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    HydraIcons.Apps,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(12.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    outsideCount.toString(),
+                                    style = UiTokens.figures(MaterialTheme.typography.labelMedium),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    Icon(
+                        HydraIcons.Chevron,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
         )
     }
 }
 
-/** The address the traffic comes out of, or the honest name for not knowing it. */
+@Composable
+internal fun latencyBadgeColor(server: ServerRef?): androidx.compose.ui.graphics.Color {
+    val scheme = MaterialTheme.colorScheme
+    if (server == null) return scheme.onSurfaceVariant
+    if (server.probe == io.hydrabox.core.projection.ProbeState.SILENT) return scheme.error
+    val ms = server.quicRttMillis ?: server.latencyMillis ?: return scheme.onSurfaceVariant
+    return when {
+        server.latencyStale -> scheme.onSurfaceVariant
+        ms < 120 -> scheme.primary
+        ms < 250 -> scheme.tertiary
+        else -> scheme.error
+    }
+}
+
 @Composable
 private fun exitValue(state: ScreenState): String {
     val connected = state.connection is Connection.Connected
@@ -329,28 +465,19 @@ private fun exitValue(state: ScreenState): String {
     }
 }
 
-/** Which of the two ways of carrying the traffic is in force: a system tunnel, or a port. */
 @Composable
 private fun modeValue(settings: SettingsSummary?): String =
     stringResource(
-        if (settings?.proxyOnly == true) Res.string.home_mode_proxy else Res.string.home_mode_vpn,
+        if (settings?.proxyOnly == true) Res.string.home_mode_proxy_label else Res.string.home_mode_vpn_label,
     )
 
-/**
- * What the mode implies, and only when it is not the default. A local proxy is useless without
- * the address to point at, so the row carries it вЂ” which is also why the line under the
- * aperture no longer repeats it. A tunnel with nothing excluded from it has nothing to add:
- * the second line stays empty rather than restating the mode in other words.
- */
 @Composable
-private fun modeDetail(settings: SettingsSummary?): String? {
+private fun modeDetail(settings: SettingsSummary?): String =
     if (settings?.proxyOnly == true) {
-        val listen = if (settings.proxyAllowLan) "0.0.0.0" else "127.0.0.1"
-        return listen + ":" + settings.proxyPort
+        stringResource(Res.string.home_mode_proxy_apps)
+    } else {
+        stringResource(Res.string.home_mode_vpn_full)
     }
-    val outside = settings?.appsOutsideTunnel ?: 0
-    return outside.takeIf { it > 0 }?.let { stringResource(Res.string.home_mode_outside, it) }
-}
 
 /** The state in as few words as fit inside the aperture. The hint under it says what to do. */
 @Composable

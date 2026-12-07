@@ -221,6 +221,25 @@ object HydraIcons {
         close()
     }
 
+    val Globe = stroked("globe") {
+        moveTo(12f, 3.5f); arcTo(8.5f, 8.5f, 0f, true, true, 11.99f, 3.5f); close()
+        moveTo(3.8f, 9.5f); lineTo(20.2f, 9.5f)
+        moveTo(3.8f, 14.5f); lineTo(20.2f, 14.5f)
+        moveTo(12f, 3.5f); curveTo(15.2f, 7f, 15.2f, 17f, 12f, 20.5f)
+        moveTo(12f, 3.5f); curveTo(8.8f, 7f, 8.8f, 17f, 12f, 20.5f)
+    }
+
+    val Copy = stroked("copy") {
+        moveTo(9f, 9f); lineTo(20f, 9f); lineTo(20f, 20f); lineTo(9f, 20f); close()
+        moveTo(5f, 15f); lineTo(4f, 15f); lineTo(4f, 4f); lineTo(15f, 4f); lineTo(15f, 5f)
+    }
+
+    val MoreVert = stroked("more-vert") {
+        moveTo(12f, 6f); lineTo(12f, 6.2f)
+        moveTo(12f, 12f); lineTo(12f, 12.2f)
+        moveTo(12f, 18f); lineTo(12f, 18.2f)
+    }
+
     private fun stroked(name: String, block: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = name,

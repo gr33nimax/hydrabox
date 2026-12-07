@@ -3,20 +3,29 @@ package io.hydrabox.ui.app
 import io.hydrabox.ui.design.tvFocusOutline
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -27,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,45 +57,32 @@ import io.hydrabox.ui.design.HydraIcons
 import io.hydrabox.ui.design.PrimaryAction
 import io.hydrabox.ui.design.QrDialog
 import io.hydrabox.ui.design.QuotaMeter
-import io.hydrabox.ui.design.RefreshButton
 import io.hydrabox.ui.design.SecondaryAction
 import io.hydrabox.ui.design.UiTokens
 import io.hydrabox.ui.design.WarningStrip
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * The sources of servers, as a list of what a person has — not as a form with a list stapled
- * under it.
- *
- * Adding a subscription happens once and then almost never; looking at what a subscription is
- * doing happens every time this screen opens. So the form moved into a sheet, and the space it
- * held went to the two figures a provider actually sends: how much of the plan is gone and how
- * long it is still valid.
- */
 @Composable
 fun SourcesScreen(
     state: ScreenState,
     actions: AppActions,
     onOpenServers: () -> Unit,
+    adding: Boolean,
+    onOpenAdd: () -> Unit,
+    onCloseAdd: () -> Unit,
+    snackbar: SnackbarHostState? = null,
 ) {
-    var adding by remember { mutableStateOf(false) }
     var pendingRemoval by remember { mutableStateOf<SubscriptionSummary?>(null) }
     var editing by remember { mutableStateOf<SubscriptionSummary?>(null) }
     var sharing by remember { mutableStateOf<SubscriptionSummary?>(null) }
+    var inspectingIds by remember { mutableStateOf<SubscriptionSummary?>(null) }
     Column(
-        verticalArrangement = Arrangement.spacedBy(UiTokens.spacing),
+        verticalArrangement = Arrangement.spacedBy(UiTokens.spacing * 1.25f),
         modifier = Modifier.fillMaxWidth().padding(horizontal = UiTokens.spacing * 2),
     ) {
-        state.notice?.takeIf { it.failure }?.let { notice ->
-            WarningStrip(text = noticeText(notice), actionLabel = null, onAction = null)
-        }
-        ActionRow {
-            PrimaryAction(
-                label = stringResource(Res.string.action_add_subscription),
-                enabled = !state.busy.source,
-                onClick = { adding = true },
-            )
-            if (state.sources.size > 1) {
+        if (state.sources.size > 1) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 SecondaryAction(
                     label = stringResource(Res.string.sources_refresh_all),
                     enabled = !state.busy.source,
@@ -93,25 +90,24 @@ fun SourcesScreen(
                 )
             }
         }
-        // Refreshing a subscription says so on the card's own button. A placeholder list here
-        // claimed the whole screen was loading and put an empty container under the title for
-        // as long as the fetch lasted, while the cards the person was looking at were fine.
         if (state.sources.isEmpty()) {
             EmptyState(
                 icon = HydraIcons.Subscription,
                 title = stringResource(Res.string.sources_empty_title),
                 body = stringResource(Res.string.sources_empty_body),
                 primaryLabel = stringResource(Res.string.action_add_subscription),
-                onPrimary = { adding = true },
+                onPrimary = onOpenAdd,
             )
         } else {
             state.sources.forEach { source ->
                 SourceCard(
                     source = source,
                     busy = state.busy.source,
+                    snackbar = snackbar,
                     onOpenServers = onOpenServers,
                     onRefresh = { actions.onRefreshSource(source.id) },
                     onEdit = { editing = source },
+                    onInspectIds = { inspectingIds = source },
                     onRemove = { pendingRemoval = source },
                     onToggle = { enabled -> actions.onSetSourceEnabled(source.id, enabled) },
                     onRefreshUsage = { actions.onRefreshUsage(source.id) },
@@ -119,8 +115,9 @@ fun SourcesScreen(
                 )
             }
         }
+        Spacer(Modifier.height(80.dp))
     }
-    if (adding) AddSourceSheet(state, actions) { adding = false }
+    if (adding) AddSourceSheet(state, actions, onCloseAdd)
     pendingRemoval?.let { source ->
         ConfirmDialog(
             title = stringResource(Res.string.sources_remove_title),
@@ -146,121 +143,193 @@ fun SourcesScreen(
             )
         }
     }
+    inspectingIds?.let { source ->
+        AlertDialog(
+            onDismissRequest = { inspectingIds = null },
+            title = { Text(stringResource(Res.string.sources_identifiers)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(UiTokens.spacing)) {
+                    source.identifiers.forEach { identifier ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                identifier.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                identifier.value,
+                                style = UiTokens.figures(MaterialTheme.typography.bodySmall),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { inspectingIds = null }, modifier = Modifier.tvFocusOutline()) {
+                    Text(stringResource(Res.string.action_close))
+                }
+            },
+            shape = MaterialTheme.shapes.extraLarge,
+        )
+    }
 }
 
-/**
- * One subscription, with the four things it can tell about itself: what it is called, what it
- * gave, how much of it is left, and when it was last read. A problem, when there is one, sits
- * inside the card next to the action that fixes it rather than as a banner over the screen.
- */
 @Composable
 private fun SourceCard(
     source: SubscriptionSummary,
     busy: Boolean,
+    snackbar: SnackbarHostState?,
     onOpenServers: () -> Unit,
     onRefresh: () -> Unit,
     onEdit: () -> Unit,
+    onInspectIds: () -> Unit,
     onRemove: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onRefreshUsage: () -> Unit,
     onShare: () -> Unit,
 ) {
     val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    val copiedText = stringResource(Res.string.sources_copied)
+    var menuOpen by remember { mutableStateOf(false) }
+
     Surface(
         onClick = onOpenServers,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().tvFocusOutline(),
     ) {
         Column(
             modifier = Modifier.padding(UiTokens.spacing * 2),
-            verticalArrangement = Arrangement.spacedBy(UiTokens.spacing),
+            verticalArrangement = Arrangement.spacedBy(UiTokens.spacing * 1.25f),
         ) {
-            // The name gets the whole width. Three icon buttons beside it left about a third
-            // of the line for it, and a provider's name is long enough to need all of it.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing)) {
-                Text(
-                    source.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        source.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    source.updatedAt?.let {
+                        Text(
+                            stringResource(Res.string.sources_updated, it),
+                            style = UiTokens.figures(MaterialTheme.typography.labelMedium),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Switch(
+                    checked = source.enabled,
+                    onCheckedChange = onToggle,
+                    modifier = Modifier.tvFocusOutline(),
                 )
-                // A subscription kept for later is not a subscription deleted: the switch takes
-                // its servers out of the list and out of the configuration, and nothing else.
-                // A badge next to it said "encrypted" about every source that is, which is not
-                // a choice anybody makes here — the fact lives in storage, not on the switch.
-                Switch(checked = source.enabled, onCheckedChange = onToggle)
             }
             ProtocolBadges(source)
-            // What the source is told about this device, when it is told anything. Nothing here
-            // is a credential: a value that could not be derived is simply absent.
-            source.identifiers.forEach { identifier ->
-                Column(verticalArrangement = Arrangement.spacedBy(UiTokens.spacing / 2)) {
-                    Text(
-                        identifier.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth().tvFocusOutline().clickable(onClick = onRefreshUsage),
+            ) {
+                Column(
+                    modifier = Modifier.padding(UiTokens.spacing * 1.5f),
+                    verticalArrangement = Arrangement.spacedBy(UiTokens.spacing / 2),
+                ) {
+                    QuotaMeter(
+                        fraction = source.quota,
+                        label = planAllowance(source),
+                        caption = planValidity(source),
                     )
-                    Text(
-                        identifier.value,
-                        style = UiTokens.figures(MaterialTheme.typography.bodySmall),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    source.updateIntervalHours?.let { hours ->
+                        Text(
+                            stringResource(Res.string.home_plan_refresh_every, hours),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-            // Asking only for the figures is a different request from asking for the servers,
-            // so it is a different tap: on the meter itself.
-            // Both figures are stated even when the provider declares neither: no cap and no
-            // end date are answers a person checks for, and a line that simply was not there
-            // read as the app having failed to fetch one.
-            QuotaMeter(
-                fraction = source.quota,
-                label = planAllowance(source),
-                caption = planValidity(source),
-                modifier = Modifier.tvFocusOutline().clickable(onClick = onRefreshUsage),
-            )
-            source.updateIntervalHours?.let { hours ->
-                Text(
-                    stringResource(Res.string.home_plan_refresh_every, hours),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            // The timestamp gets its own line. Beside five icon buttons it had a third of the
-            // width left and broke "обновлено 02.09 22:48" across three lines.
-            source.updatedAt?.let {
-                Text(
-                    stringResource(Res.string.sources_updated, it),
-                    style = UiTokens.figures(MaterialTheme.typography.labelMedium),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing),
             ) {
+                FilledTonalButton(
+                    onClick = onRefresh,
+                    enabled = !busy,
+                    contentPadding = PaddingValues(horizontal = UiTokens.spacing * 1.5f, vertical = 0.dp),
+                    modifier = Modifier.weight(1f).tvFocusOutline(),
+                ) {
+                    Icon(HydraIcons.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Text(
+                        stringResource(Res.string.action_refresh),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
                 source.link?.let { link ->
-                    IconButton(onClick = { clipboard.setText(AnnotatedString(link)) }) {
-                        Icon(HydraIcons.Link, contentDescription = stringResource(Res.string.sources_copy_link))
+                    OutlinedButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(link))
+                            scope.launch { snackbar?.showSnackbar(copiedText) }
+                        },
+                        contentPadding = PaddingValues(horizontal = UiTokens.spacing * 1.5f, vertical = 0.dp),
+                        modifier = Modifier.weight(1f).tvFocusOutline(),
+                    ) {
+                        Icon(HydraIcons.Copy, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Text(
+                            stringResource(Res.string.sources_copy),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
                     }
-                    IconButton(onClick = onShare) {
+                    IconButton(onClick = onShare, modifier = Modifier.tvFocusOutline()) {
                         Icon(HydraIcons.Share, contentDescription = stringResource(Res.string.sources_share))
                     }
                 }
-                RefreshButton(
-                    busy = busy,
-                    contentDescription = stringResource(Res.string.action_refresh),
-                    onClick = onRefresh,
-                )
-                IconButton(onClick = onEdit) {
-                    Icon(HydraIcons.Edit, contentDescription = stringResource(Res.string.sources_edit_title))
-                }
-                IconButton(onClick = onRemove) {
-                    Icon(HydraIcons.Delete, contentDescription = stringResource(Res.string.action_remove))
+                Box {
+                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.tvFocusOutline()) {
+                        Icon(HydraIcons.MoreVert, contentDescription = stringResource(Res.string.sources_more))
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.sources_edit_title)) },
+                            leadingIcon = { Icon(HydraIcons.Edit, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            onClick = {
+                                menuOpen = false
+                                onEdit()
+                            },
+                        )
+                        if (source.identifiers.isNotEmpty()) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.sources_identifiers)) },
+                                leadingIcon = { Icon(HydraIcons.Link, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onInspectIds()
+                                },
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.action_remove), color = MaterialTheme.colorScheme.error) },
+                            leadingIcon = {
+                                Icon(
+                                    HydraIcons.Delete,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.error,
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                onRemove()
+                            },
+                        )
+                    }
                 }
             }
             source.problem?.let { problem ->
@@ -274,10 +343,6 @@ private fun SourceCard(
     }
 }
 
-/**
- * What the source is made of. A count per protocol answers "what can I pick from here", which
- * two truncated server names did not.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProtocolBadges(source: SubscriptionSummary) {
@@ -294,10 +359,8 @@ private fun ProtocolBadges(source: SubscriptionSummary) {
         verticalArrangement = Arrangement.spacedBy(UiTokens.spacing / 2),
     ) {
         source.protocols.entries.sortedByDescending { it.value }.forEach { entry ->
-            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+            Surface(shape = RoundedCornerShape(UiTokens.spacing), color = MaterialTheme.colorScheme.secondaryContainer) {
                 Text(
-                    // "VLESS 2" read as a second protocol beside the others; the count belongs
-                    // to the name it counts.
                     if (entry.value > 1) entry.key + " ×" + entry.value else entry.key,
                     style = UiTokens.figures(MaterialTheme.typography.labelMedium),
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -308,11 +371,6 @@ private fun ProtocolBadges(source: SubscriptionSummary) {
     }
 }
 
-/**
- * Adding a subscription, in a sheet. It asks for one thing — the link — and offers the two ways
- * a link usually arrives: the clipboard and a file. The field is not cleared until the import
- * has actually succeeded, so a failure does not also lose what was typed.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddSourceSheet(
@@ -323,12 +381,16 @@ private fun AddSourceSheet(
     var link by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var submitted by remember { mutableStateOf(false) }
+    var errorNotice by remember { mutableStateOf<Notice?>(null) }
     val clipboard = LocalClipboardManager.current
-    // The sheet now waits for the import it asked for. Closing on the press moved the failure
-    // somewhere the person was no longer looking and took the typed link with it, so success is
-    // the only thing that closes this.
     LaunchedEffect(submitted, state.notice) {
-        if (submitted && state.notice == Notice.SOURCE_ADDED) onClose()
+        val current = state.notice
+        if (submitted && current == Notice.SOURCE_ADDED) {
+            onClose()
+        } else if (submitted && current?.failure == true) {
+            errorNotice = current
+            submitted = false
+        }
     }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState()) {
         Column(
@@ -352,9 +414,7 @@ private fun AddSourceSheet(
                 onValueChange = { name = it },
                 label = stringResource(Res.string.sources_add_name),
             )
-            // The reason the import failed belongs here, next to what was typed, not on the
-            // screen behind a sheet the person is still looking at.
-            state.notice?.takeIf { it.failure }?.let { failure ->
+            errorNotice?.let { failure ->
                 WarningStrip(text = noticeText(failure), actionLabel = null, onAction = null)
             }
             ActionRow {
@@ -362,6 +422,7 @@ private fun AddSourceSheet(
                     label = stringResource(Res.string.action_add),
                     enabled = link.isNotBlank() && !state.busy.source,
                     onClick = {
+                        errorNotice = null
                         submitted = true
                         actions.onAddSource(name.trim(), link.trim())
                     },
@@ -385,11 +446,15 @@ private fun EditSourceDialog(
     var name by remember(source.id) { mutableStateOf(source.name) }
     var link by remember(source.id) { mutableStateOf(source.link.orEmpty()) }
     var submitted by remember(source.id) { mutableStateOf(false) }
-    // The same rule the add sheet follows: the sheet waits for the change it asked for. Closing
-    // on the press moved a failure — and the address that caused it — somewhere the person was
-    // no longer looking, and took the typed link with it.
+    var errorNotice by remember(source.id) { mutableStateOf<Notice?>(null) }
     LaunchedEffect(submitted, state.notice) {
-        if (submitted && state.notice == Notice.SOURCE_UPDATED) onClose()
+        val current = state.notice
+        if (submitted && current == Notice.SOURCE_UPDATED) {
+            onClose()
+        } else if (submitted && current?.failure == true) {
+            errorNotice = current
+            submitted = false
+        }
     }
     AlertDialog(
         onDismissRequest = onClose,
@@ -409,7 +474,7 @@ private fun EditSourceDialog(
                     singleLine = false,
                     minLines = 2,
                 )
-                state.notice?.takeIf { it.failure }?.let { failure ->
+                errorNotice?.let { failure ->
                     WarningStrip(text = noticeText(failure), actionLabel = null, onAction = null)
                 }
             }
@@ -418,12 +483,18 @@ private fun EditSourceDialog(
             TextButton(
                 enabled = !state.busy.source && (name.isNotBlank() || link.isNotBlank()),
                 onClick = {
+                    errorNotice = null
                     submitted = true
                     actions.onEditSource(source.id, name.trim(), link.trim())
                 },
+                modifier = Modifier.tvFocusOutline(),
             ) { Text(stringResource(Res.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onClose, modifier = Modifier.tvFocusOutline()) {
+                Text(stringResource(Res.string.action_cancel))
+            }
+        },
         shape = MaterialTheme.shapes.extraLarge,
     )
 }
