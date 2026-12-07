@@ -72,7 +72,6 @@
     <string name="sources_empty_title">No subscriptions</string>
     <string name="sources_empty_body">A subscription is a link from your VPN provider. Add one to get servers.</string>
     <string name="sources_edit_title">Edit subscription</string>
-    <string name="sources_edit_link_hint">Leave it as it is to keep the same address.</string>
 
     <string name="settings_connection">Connection</string>
     <string name="settings_notification">Ongoing notification</string>
@@ -395,10 +394,10 @@ Logs are stored locally until the user exports or sends them. Review exported fi
     <string name="sources_identifiers">Device identifiers</string>
     <string name="settings_group_main">General</string>
     <string name="settings_group_system">System and diagnostics</string>
-    <string name="settings_dns_hint">Resolvers and instant DNS</string>
-    <string name="settings_routing_hint">Local network, direct routes, and leak protection</string>
+    <string name="settings_dns_hint">How addresses are resolved</string>
+    <string name="settings_routing_hint">Direct routes and exclusions</string>
     <string name="settings_network">Network and compatibility</string>
-    <string name="settings_network_hint">MTU, TCP Fast Open, MPTCP, fragmentation, stack</string>
+    <string name="settings_network_hint">Tunnel and transport parameters</string>
     <string name="settings_port_hint">Enter a port between 1024 and 65535</string>
     <string name="apps_seg_off">All</string>
     <string name="apps_seg_bypass">Exclude</string>

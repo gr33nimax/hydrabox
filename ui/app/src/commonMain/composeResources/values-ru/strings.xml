@@ -69,7 +69,6 @@
     <string name="sources_empty_title">Подписок нет</string>
     <string name="sources_empty_body">Подписка — это ссылка от вашего VPN-провайдера. Добавьте её, чтобы появились серверы.</string>
     <string name="sources_edit_title">Изменить подписку</string>
-    <string name="sources_edit_link_hint">Оставьте как есть, чтобы не менять адрес.</string>
     <string name="settings_connection">Подключение</string>
     <string name="settings_notification">Уведомление о подключении</string>
     <string name="settings_mode_vpn">VPN</string>
@@ -391,10 +390,10 @@ HydraBox предоставляется **как есть**. Мы исправл
     <string name="sources_identifiers">Идентификаторы устройства</string>
     <string name="settings_group_main">Основное</string>
     <string name="settings_group_system">Система и отладка</string>
-    <string name="settings_dns_hint">Серверы имён и мгновенный DNS</string>
-    <string name="settings_routing_hint">Локальная сеть, Россия напрямую и защита от утечек</string>
+    <string name="settings_dns_hint">Как определяются адреса</string>
+    <string name="settings_routing_hint">Правила обхода и исключения</string>
     <string name="settings_network">Сеть и совместимость</string>
-    <string name="settings_network_hint">Размер MTU, ускорение TCP, фрагментация и стек</string>
+    <string name="settings_network_hint">Параметры туннеля и транспорта</string>
     <string name="settings_port_hint">Укажите порт от 1024 до 65535</string>
     <string name="apps_seg_off">Все</string>
     <string name="apps_seg_bypass">Исключить</string>

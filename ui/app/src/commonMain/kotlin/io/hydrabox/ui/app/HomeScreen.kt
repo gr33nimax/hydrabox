@@ -3,6 +3,7 @@ package io.hydrabox.ui.app
 import io.hydrabox.ui.design.tvFocusOutline
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -248,15 +249,14 @@ private fun Instrument(
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(UiTokens.spacing),
         ) {
             traffic?.let {
                 Surface(
-                    onClick = onOpenTraffic,
                     shape = RoundedCornerShape(percent = 50),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     border = pillBorder,
-                    modifier = Modifier.tvFocusOutline(),
+                    modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickable(onClick = onOpenTraffic).tvFocusOutline(),
                 ) {
                     Row(
                         modifier = Modifier.heightIn(min = 34.dp).padding(horizontal = 14.dp, vertical = 5.dp),
@@ -279,14 +279,17 @@ private fun Instrument(
             }
             if (connection is Connection.Connected) {
                 Surface(
-                    onClick = actions.onRefreshExit,
                     shape = RoundedCornerShape(percent = 50),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     border = pillBorder,
-                    modifier = Modifier.tvFocusOutline().semantics { contentDescription = exitLabel },
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(percent = 50))
+                        .clickable(onClick = actions.onRefreshExit)
+                        .tvFocusOutline()
+                        .semantics { contentDescription = exitLabel },
                 ) {
                     Row(
-                        modifier = Modifier.heightIn(min = 30.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.heightIn(min = 32.dp).padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {

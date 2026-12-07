@@ -111,7 +111,7 @@ private fun HydraAppContent(
             Appearance.LIGHT -> false
             Appearance.DARK -> true
         }
-    HydraTheme(dark = dark, platformColours = false) {
+    HydraTheme(dark = dark, platformColours = appearance == Appearance.SYSTEM) {
         val snackbar = remember { SnackbarHostState() }
         var dismissedUpdate by remember { mutableStateOf<String?>(null) }
         var postponed by remember { mutableStateOf(false) }

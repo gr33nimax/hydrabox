@@ -24,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -191,6 +190,10 @@ private fun SourceCard(
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth().tvFocusOutline(),
     ) {
+        val meta = listOfNotNull(
+            stringResource(Res.string.sources_servers_count, source.serverCount),
+            source.updatedAt?.let { stringResource(Res.string.sources_updated, it) },
+        ).joinToString(" · ")
         Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -203,11 +206,18 @@ private fun SourceCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    source.updatedAt?.let {
+                    Text(
+                        meta,
+                        style = UiTokens.figures(MaterialTheme.typography.bodySmall),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    source.updateIntervalHours?.let { hours ->
                         Text(
-                            stringResource(Res.string.sources_updated, it),
-                            style = UiTokens.figures(MaterialTheme.typography.labelSmall),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            stringResource(Res.string.home_plan_refresh_every, hours),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             maxLines = 1,
                         )
                     }
@@ -218,34 +228,23 @@ private fun SourceCard(
                     modifier = Modifier.tvFocusOutline(),
                 )
             }
-            ProtocolBadges(source)
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth().tvFocusOutline().clickable(onClick = onRefreshUsage),
             ) {
-                Column(
-                    modifier = Modifier.padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(UiTokens.spacing / 2),
-                ) {
+                Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                     QuotaMeter(
                         fraction = source.quota,
                         label = planAllowance(source),
                         caption = planValidity(source),
                     )
-                    source.updateIntervalHours?.let { hours ->
-                        Text(
-                            stringResource(Res.string.home_plan_refresh_every, hours),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 FilledTonalButton(
                     onClick = onRefresh,
@@ -262,7 +261,7 @@ private fun SourceCard(
                     )
                 }
                 source.link?.let { link ->
-                    OutlinedIconButton(
+                    IconButton(
                         onClick = {
                             clipboard.setText(AnnotatedString(link))
                             scope.launch { snackbar?.showSnackbar(copiedText) }
@@ -272,12 +271,12 @@ private fun SourceCard(
                         Icon(HydraIcons.Copy, contentDescription = stringResource(Res.string.sources_copy), modifier = Modifier.size(18.dp))
                     }
                     IconButton(onClick = onShare, modifier = Modifier.tvFocusOutline()) {
-                        Icon(HydraIcons.Share, contentDescription = stringResource(Res.string.sources_share))
+                        Icon(HydraIcons.Share, contentDescription = stringResource(Res.string.sources_share), modifier = Modifier.size(18.dp))
                     }
                 }
                 Box {
                     IconButton(onClick = { menuOpen = true }, modifier = Modifier.tvFocusOutline()) {
-                        Icon(HydraIcons.MoreVert, contentDescription = stringResource(Res.string.sources_more))
+                        Icon(HydraIcons.MoreVert, contentDescription = stringResource(Res.string.sources_more), modifier = Modifier.size(18.dp))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
@@ -321,34 +320,6 @@ private fun SourceCard(
                     text = sourceProblemText(problem),
                     actionLabel = stringResource(Res.string.action_refresh),
                     onAction = onRefresh,
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ProtocolBadges(source: SubscriptionSummary) {
-    if (source.protocols.isEmpty()) {
-        Text(
-            stringResource(Res.string.sources_servers_count, source.serverCount),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        return
-    }
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing / 2),
-        verticalArrangement = Arrangement.spacedBy(UiTokens.spacing / 2),
-    ) {
-        source.protocols.entries.sortedByDescending { it.value }.forEach { entry ->
-            Surface(shape = RoundedCornerShape(UiTokens.spacing), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Text(
-                    if (entry.value > 1) entry.key + " ×" + entry.value else entry.key,
-                    style = UiTokens.figures(MaterialTheme.typography.labelSmall),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = UiTokens.spacing, vertical = UiTokens.spacing / 2),
                 )
             }
         }
@@ -454,7 +425,6 @@ private fun EditSourceDialog(
                     value = link,
                     onValueChange = { link = it },
                     label = stringResource(Res.string.sources_add_field),
-                    supporting = stringResource(Res.string.sources_edit_link_hint),
                     singleLine = false,
                     minLines = 2,
                 )
