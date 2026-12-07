@@ -2,17 +2,21 @@ package io.hydrabox.ui.app
 
 import io.hydrabox.ui.design.tvFocusOutline
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FilterChip
@@ -21,8 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import io.hydrabox.core.projection.Connection
 import io.hydrabox.core.projection.ScreenState
@@ -100,32 +102,55 @@ fun ServersScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing / 2),
                 ) {
-                    TextField(
-                        value = filter,
-                        onValueChange = { filter = it },
-                        placeholder = { Text(stringResource(Res.string.servers_search), maxLines = 1) },
-                        leadingIcon = { Icon(HydraIcons.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        trailingIcon =
-                            if (filter.isNotBlank()) {
-                                {
-                                    IconButton(onClick = { filter = "" }, modifier = Modifier.tvFocusOutline()) {
-                                        Icon(HydraIcons.Close, contentDescription = stringResource(Res.string.servers_clear_search), modifier = Modifier.size(16.dp))
-                                    }
-                                }
-                            } else {
-                                null
-                            },
-                        singleLine = true,
-                        shape = RoundedCornerShape(percent = 50),
-                        colors =
-                            TextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                            ),
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier.weight(1f).tvFocusOutline(),
-                    )
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp).padding(start = 14.dp, end = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                HydraIcons.Search,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                                if (filter.isEmpty()) {
+                                    Text(
+                                        stringResource(Res.string.servers_search),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                    )
+                                }
+                                BasicTextField(
+                                    value = filter,
+                                    onValueChange = { filter = it },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            if (filter.isNotBlank()) {
+                                IconButton(
+                                    onClick = { filter = "" },
+                                    modifier = Modifier.size(32.dp).tvFocusOutline(),
+                                ) {
+                                    Icon(
+                                        HydraIcons.Close,
+                                        contentDescription = stringResource(Res.string.servers_clear_search),
+                                        modifier = Modifier.size(15.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
                     if (state.serverCount > 0) {
                         RefreshButton(
                             busy = anyMeasuring,
@@ -307,7 +332,7 @@ private fun ServerEntry(
         supporting = detail,
         leading = if (server.auto) HydraIcons.Bolt else HydraIcons.Server,
         leadingFlag = if (server.auto) null else mark?.first,
-        tone = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        tone = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
         shape = shape,
         onClick = { actions.onSelectServer(server.id) },
         titleMaxLines = 1,

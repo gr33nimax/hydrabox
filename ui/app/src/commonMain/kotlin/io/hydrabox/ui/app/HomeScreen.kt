@@ -1,13 +1,17 @@
 package io.hydrabox.ui.app
 
 import io.hydrabox.ui.design.tvFocusOutline
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -16,14 +20,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.hydrabox.core.projection.AppsMode
 import io.hydrabox.core.projection.Connection
 import io.hydrabox.core.projection.PrimaryAction
 import io.hydrabox.core.projection.ScreenState
@@ -128,7 +135,7 @@ fun HomeScreen(
 private fun controlSize(
     width: Dp,
     height: Dp,
-): Dp = minOf(width * 0.68f, height * 0.38f).coerceIn(172.dp, 268.dp)
+): Dp = minOf(width * 0.58f, height * 0.34f).coerceIn(168.dp, 218.dp)
 
 @Composable
 private fun PlanHeader(
@@ -144,19 +151,19 @@ private fun PlanHeader(
     val planLabel = stringResource(Res.string.home_row_plan)
     Surface(
         onClick = onOpen,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.weight(1f).tvFocusOutline(),
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = UiTokens.spacing * 1.75f, vertical = UiTokens.spacing * 1.25f),
+            modifier = Modifier.heightIn(min = 42.dp).padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing * 1.25f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
                 HydraIcons.Subscription,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(16.dp),
                 tint = MaterialTheme.colorScheme.primary,
             )
             Text(
@@ -174,19 +181,13 @@ private fun PlanHeader(
                 ) {
                     Text(
                         planAllowance(it),
-                        style = UiTokens.figures(MaterialTheme.typography.labelMedium),
+                        style = UiTokens.figures(MaterialTheme.typography.labelSmall),
                         color = if (it.problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        modifier = Modifier.padding(horizontal = UiTokens.spacing, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                 }
             }
-            Icon(
-                HydraIcons.Chevron,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
     source?.let {
@@ -214,9 +215,10 @@ private fun Instrument(
             state.exit.flag
         }
     val exitLabel = stringResource(Res.string.home_row_exit)
+    val pillBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(UiTokens.spacing * 1.25f),
+        verticalArrangement = Arrangement.spacedBy(UiTokens.spacing * 1.5f),
         modifier = Modifier.padding(vertical = UiTokens.spacing),
     ) {
         ConnectionControl(
@@ -237,7 +239,8 @@ private fun Instrument(
         ) {
             Text(
                 shortState(connection),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -245,29 +248,30 @@ private fun Instrument(
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(UiTokens.spacing * 0.75f),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             traffic?.let {
                 Surface(
                     onClick = onOpenTraffic,
                     shape = RoundedCornerShape(percent = 50),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = pillBorder,
                     modifier = Modifier.tvFocusOutline(),
                 ) {
                     Row(
-                        modifier = Modifier.heightIn(min = 38.dp).padding(horizontal = UiTokens.spacing * 2, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 34.dp).padding(horizontal = 14.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(
                             HydraIcons.Traffic,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                         Text(
                             stringResource(Res.string.home_rates, it.downlink, it.uplink),
-                            style = UiTokens.figures(MaterialTheme.typography.labelLarge),
+                            style = UiTokens.figures(MaterialTheme.typography.labelMedium),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
@@ -277,33 +281,34 @@ private fun Instrument(
                 Surface(
                     onClick = actions.onRefreshExit,
                     shape = RoundedCornerShape(percent = 50),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = pillBorder,
                     modifier = Modifier.tvFocusOutline().semantics { contentDescription = exitLabel },
                 ) {
                     Row(
-                        modifier = Modifier.heightIn(min = 34.dp).padding(horizontal = UiTokens.spacing * 1.75f, vertical = 5.dp),
+                        modifier = Modifier.heightIn(min = 30.dp).padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         if (exitFlag != null) {
-                            Text(exitFlag, style = MaterialTheme.typography.bodyMedium)
+                            Text(exitFlag, style = MaterialTheme.typography.bodySmall)
                         } else {
                             Icon(
                                 HydraIcons.Globe,
                                 contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(13.dp),
+                                tint = MaterialTheme.colorScheme.primary,
                             )
                         }
                         Text(
                             exitValue(state),
-                            style = UiTokens.figures(MaterialTheme.typography.labelMedium),
+                            style = UiTokens.figures(MaterialTheme.typography.labelSmall),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Icon(
                             HydraIcons.Refresh,
                             contentDescription = null,
-                            modifier = Modifier.size(13.dp),
+                            modifier = Modifier.size(12.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -313,7 +318,7 @@ private fun Instrument(
         connectionHint(connection)?.let {
             Text(
                 it,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
@@ -351,15 +356,33 @@ private fun Readings(
                     server?.auto == true -> stringResource(Res.string.server_auto)
                     else -> serverProtocolLabel(routeServer) ?: source?.name
                 },
-            leading = HydraIcons.Server,
-            leadingFlag = routeMark?.first,
-            tone = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tone = MaterialTheme.colorScheme.surfaceContainer,
             titleMaxLines = 1,
             onClick = onOpenServers,
+            leadingContent = {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (routeMark != null) {
+                        Text(routeMark.first, style = MaterialTheme.typography.titleSmall)
+                    } else {
+                        Icon(
+                            HydraIcons.Server,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            },
             trailing = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (latencyText != null) {
                         Surface(
@@ -368,17 +391,17 @@ private fun Readings(
                         ) {
                             Text(
                                 latencyText,
-                                style = UiTokens.figures(MaterialTheme.typography.labelMedium),
+                                style = UiTokens.figures(MaterialTheme.typography.labelSmall),
                                 color = latencyColor,
                                 maxLines = 1,
-                                modifier = Modifier.padding(horizontal = UiTokens.spacing, vertical = 3.dp),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                             )
                         }
                     }
                     Icon(
                         HydraIcons.Chevron,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -387,10 +410,25 @@ private fun Readings(
         HydraRow(
             title = modeValue(settings),
             supporting = modeDetail(settings),
-            leading = if (proxyOnly) HydraIcons.Server else HydraIcons.Shield,
-            tone = MaterialTheme.colorScheme.surfaceContainerLow,
+            tone = MaterialTheme.colorScheme.surfaceContainer,
             titleMaxLines = 1,
             onClick = onOpenMode,
+            leadingContent = {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (proxyOnly) HydraIcons.Server else HydraIcons.Shield,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            },
             trailing = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -459,6 +497,10 @@ private fun exitValue(state: ScreenState): String {
             state.exit.address!!
         }
 
+        connected -> {
+            stringResource(Res.string.home_row_exit)
+        }
+
         else -> {
             stringResource(Res.string.home_value_unknown)
         }
@@ -472,12 +514,19 @@ private fun modeValue(settings: SettingsSummary?): String =
     )
 
 @Composable
-private fun modeDetail(settings: SettingsSummary?): String =
+private fun modeDetail(settings: SettingsSummary?): String {
     if (settings?.proxyOnly == true) {
-        stringResource(Res.string.home_mode_proxy_apps)
-    } else {
-        stringResource(Res.string.home_mode_vpn_full)
+        return stringResource(Res.string.home_mode_proxy_apps)
     }
+    if ((settings?.appsOutsideTunnel ?: 0) > 0) {
+        return when (settings?.appsMode) {
+            AppsMode.ONLY_SELECTED -> stringResource(Res.string.home_mode_only_apps)
+            AppsMode.BYPASS_SELECTED -> stringResource(Res.string.home_mode_bypass_apps)
+            else -> stringResource(Res.string.home_mode_vpn_full)
+        }
+    }
+    return stringResource(Res.string.home_mode_vpn_full)
+}
 
 /** The state in as few words as fit inside the aperture. The hint under it says what to do. */
 @Composable

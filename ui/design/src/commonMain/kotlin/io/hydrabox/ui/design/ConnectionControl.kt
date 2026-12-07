@@ -87,7 +87,7 @@ fun ConnectionControl(
     val scheme = MaterialTheme.colorScheme
     val reduced = LocalUiCapabilities.current.reducedMotion
     val bladeTarget = when (tone) {
-        ControlTone.ACTIVE -> scheme.primary
+        ControlTone.ACTIVE -> scheme.primaryContainer
         ControlTone.BUSY -> scheme.secondaryContainer
         ControlTone.TROUBLE -> scheme.errorContainer
         ControlTone.IDLE -> scheme.onSurfaceVariant.copy(alpha = .22f)
@@ -97,7 +97,7 @@ fun ConnectionControl(
     ).value
     // Ink is decided by what is behind the words: a shut aperture is a filled disc, every
     // other state leaves the middle open onto the background.
-    val inkTarget = if (tone == ControlTone.ACTIVE) scheme.onPrimary else scheme.onSurface
+    val inkTarget = if (tone == ControlTone.ACTIVE) scheme.onPrimaryContainer else scheme.onSurface
     val ink = if (reduced) inkTarget else animateColorAsState(
         targetValue = inkTarget, animationSpec = HydraMotion.settle(), label = "iris-ink",
     ).value
@@ -179,7 +179,7 @@ fun ConnectionControl(
                     if (tone == ControlTone.ACTIVE) {
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(blade.copy(alpha = .16f), Color.Transparent),
+                                colors = listOf(scheme.primary.copy(alpha = .22f), Color.Transparent),
                                 center = center,
                                 radius = outer,
                             ),
@@ -241,8 +241,8 @@ private fun DrawScope.drawFlow(
     val moving = signal.downRate + signal.upRate > 0L
     val colour = when {
         holding -> scheme.tertiary
-        moving -> blade
-        else -> blade.copy(alpha = .40f)
+        moving -> scheme.primary
+        else -> scheme.primary.copy(alpha = .45f)
     }
     val step = 360f / FLOW_MARKS
     repeat(FLOW_MARKS) { index ->

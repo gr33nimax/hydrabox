@@ -36,6 +36,7 @@ import io.hydrabox.ui.design.DetailScreen
 import io.hydrabox.ui.design.HydraIcons
 import io.hydrabox.ui.design.HydraTheme
 import io.hydrabox.ui.design.LoadingRows
+import io.hydrabox.ui.design.RefreshButton
 import io.hydrabox.ui.design.ShellDestination
 import io.hydrabox.ui.design.TvPresentation
 import io.hydrabox.ui.design.UiTokens
@@ -110,7 +111,7 @@ private fun HydraAppContent(
             Appearance.LIGHT -> false
             Appearance.DARK -> true
         }
-    HydraTheme(dark = dark, platformColours = appearance == Appearance.SYSTEM) {
+    HydraTheme(dark = dark, platformColours = false) {
         val snackbar = remember { SnackbarHostState() }
         var dismissedUpdate by remember { mutableStateOf<String?>(null) }
         var postponed by remember { mutableStateOf(false) }
@@ -168,7 +169,7 @@ private fun HydraAppContent(
 
         when (val route = navigation.route) {
             Route.Main -> {
-                MainShell(state, actions, navigation, snackbar)
+                MainShell(state, actions, navigation, snackbar, versionName)
             }
 
             is Route.Document -> {
@@ -188,6 +189,15 @@ private fun HydraAppContent(
                     title = stringResource(Res.string.sources_title),
                     navigation = navigation,
                     snackbar = snackbar,
+                    actions = {
+                        if (state.sources.size > 1) {
+                            RefreshButton(
+                                busy = state.busy.source,
+                                contentDescription = stringResource(Res.string.sources_refresh_all),
+                                onClick = { state.sources.forEach { actions.onRefreshSource(it.id) } },
+                            )
+                        }
+                    },
                     floatingActionButton = {
                         if (state.sources.isNotEmpty()) {
                             ExtendedFloatingActionButton(
@@ -304,6 +314,7 @@ private fun MainShell(
     actions: AppActions,
     navigation: AppNavigation,
     snackbar: SnackbarHostState,
+    versionName: String = "",
 ) {
     val destinations =
         listOf(
@@ -343,7 +354,7 @@ private fun MainShell(
                             bottom = when (tab) {
                                 Tab.HOME -> shell.bottomPadding
                                 Tab.SERVERS -> 0.dp
-                                Tab.SETTINGS -> shell.bottomPadding + UiTokens.spacing * 3
+                                Tab.SETTINGS -> shell.bottomPadding + UiTokens.spacing * 4
                             },
                         ),
                 ) {
@@ -375,6 +386,7 @@ private fun MainShell(
                             SettingsScreen(
                                 state = state,
                                 actions = actions,
+                                versionName = versionName,
                                 onOpenApps = { navigation.open(Route.Apps) },
                                 onOpenRouting = { navigation.open(Route.Routing) },
                                 onOpenDns = { navigation.open(Route.Dns) },

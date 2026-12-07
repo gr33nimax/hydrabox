@@ -2,6 +2,7 @@ package io.hydrabox.ui.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,7 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import io.hydrabox.core.projection.AppsMode
@@ -49,6 +52,7 @@ private enum class SettingsAsk { NOTIFICATION, DNS_ANSWERS, DNS_BOOTSTRAP, DNS_P
 fun SettingsScreen(
     state: ScreenState,
     actions: AppActions,
+    versionName: String = "",
     onOpenApps: () -> Unit,
     onOpenRouting: () -> Unit,
     onOpenDns: () -> Unit,
@@ -70,9 +74,26 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(UiTokens.spacing),
         modifier = Modifier.fillMaxWidth().padding(horizontal = UiTokens.spacing * 2),
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = UiTokens.spacing / 2, vertical = UiTokens.spacing / 2),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(Res.string.nav_settings),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            if (versionName.isNotBlank()) {
+                Text(
+                    text = versionName,
+                    style = UiTokens.figures(MaterialTheme.typography.labelMedium),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(UiTokens.spacing),
-            modifier = Modifier.padding(top = UiTokens.spacing / 2),
         ) {
             SegmentedChoice(
                 options =

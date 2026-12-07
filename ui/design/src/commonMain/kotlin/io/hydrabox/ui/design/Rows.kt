@@ -82,7 +82,7 @@ fun HydraRow(
      * thing this is and the flag says which one.
      */
     leadingFlag: String? = null,
-    tone: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    tone: Color = MaterialTheme.colorScheme.surfaceContainer,
     shape: Shape = RoundedCornerShape(UiTokens.innerCorner),
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -99,11 +99,11 @@ fun HydraRow(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing * 1.5f),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier =
                 Modifier
-                    .heightIn(min = if (LocalTvMode.current) 60.dp else 48.dp)
-                    .padding(horizontal = UiTokens.spacing * 2, vertical = UiTokens.spacing * 1.25f),
+                    .heightIn(min = if (LocalTvMode.current) 60.dp else 44.dp)
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
         ) {
             when {
                 leadingContent != null -> leadingContent()
@@ -111,7 +111,7 @@ fun HydraRow(
                     Text(
                         leadingFlag,
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.width(24.dp),
+                        modifier = Modifier.width(22.dp),
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -120,7 +120,7 @@ fun HydraRow(
                     Icon(
                         leading,
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

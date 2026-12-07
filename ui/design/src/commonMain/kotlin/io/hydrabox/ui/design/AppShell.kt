@@ -203,11 +203,11 @@ private fun FloatingNavigationBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = 24.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
+            modifier = Modifier.widthIn(max = 288.dp).fillMaxWidth(),
             shape = shape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
@@ -242,15 +242,15 @@ private fun FloatingNavigationBar(
                                 .weight(1f)
                                 .clip(shape)
                                 .selectable(selected = chosen, role = Role.Tab, onClick = { onSelect(index) })
-                                .heightIn(min = 48.dp)
-                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                                .heightIn(min = 42.dp)
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
                         ) {
-                            DestinationIcon(destination, size = 20.dp)
+                            DestinationIcon(destination, size = 18.dp)
                             Text(
                                 destination.label,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

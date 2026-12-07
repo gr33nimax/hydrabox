@@ -6,6 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -13,8 +14,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 enum class ComponentLevel { EXPRESSIVE, STANDARD }
 
@@ -131,6 +134,20 @@ private val HydraDarkScheme =
         surfaceContainerHighest = Color(0xFF2B3A36),
     )
 
+private val HydraPhoneTypography =
+    Typography(
+        headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium),
+        titleLarge = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
+        titleMedium = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+        titleSmall = TextStyle(fontSize = 13.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
+        bodyLarge = TextStyle(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Normal),
+        bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal),
+        bodySmall = TextStyle(fontSize = 11.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.Normal),
+        labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+        labelMedium = TextStyle(fontSize = 11.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium),
+        labelSmall = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium),
+    )
+
 private val StandardCapabilities = UiCapabilities(ComponentLevel.STANDARD, MotionScheme.DURATION)
 
 val LocalUiCapabilities = staticCompositionLocalOf { StandardCapabilities }
@@ -150,6 +167,7 @@ fun HydraTheme(
     val scheme =
         platformColours.takeIf { it }?.let { platformColorScheme(dark) }
             ?: if (dark) HydraDarkScheme else HydraLightScheme
+    val typography = if (LocalTvMode.current) Typography() else HydraPhoneTypography
     CompositionLocalProvider(
         LocalUiCapabilities provides capabilities,
         LocalUiMotion provides
@@ -164,7 +182,7 @@ fun HydraTheme(
         // `MaterialExpressiveTheme` is internal in Compose Multiplatform 1.8.2, so the
         // expressive language is carried by our own tokens: shape scale, tonal surfaces,
         // typography roles and the spring motion above. Recorded in the substitution table.
-        MaterialTheme(colorScheme = scheme, shapes = UiTokens.shapes, content = content)
+        MaterialTheme(colorScheme = scheme, shapes = UiTokens.shapes, typography = typography, content = content)
     }
 }
 

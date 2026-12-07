@@ -24,7 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -81,15 +81,6 @@ fun SourcesScreen(
         verticalArrangement = Arrangement.spacedBy(UiTokens.spacing * 1.25f),
         modifier = Modifier.fillMaxWidth().padding(horizontal = UiTokens.spacing * 2),
     ) {
-        if (state.sources.size > 1) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                SecondaryAction(
-                    label = stringResource(Res.string.sources_refresh_all),
-                    enabled = !state.busy.source,
-                    onClick = { state.sources.forEach { actions.onRefreshSource(it.id) } },
-                )
-            }
-        }
         if (state.sources.isEmpty()) {
             EmptyState(
                 icon = HydraIcons.Subscription,
@@ -197,12 +188,12 @@ private fun SourceCard(
     Surface(
         onClick = onOpenServers,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth().tvFocusOutline(),
     ) {
         Column(
-            modifier = Modifier.padding(UiTokens.spacing * 2),
-            verticalArrangement = Arrangement.spacedBy(UiTokens.spacing * 1.25f),
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing)) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -215,7 +206,7 @@ private fun SourceCard(
                     source.updatedAt?.let {
                         Text(
                             stringResource(Res.string.sources_updated, it),
-                            style = UiTokens.figures(MaterialTheme.typography.labelMedium),
+                            style = UiTokens.figures(MaterialTheme.typography.labelSmall),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                         )
@@ -234,7 +225,7 @@ private fun SourceCard(
                 modifier = Modifier.fillMaxWidth().tvFocusOutline().clickable(onClick = onRefreshUsage),
             ) {
                 Column(
-                    modifier = Modifier.padding(UiTokens.spacing * 1.5f),
+                    modifier = Modifier.padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(UiTokens.spacing / 2),
                 ) {
                     QuotaMeter(
@@ -254,12 +245,12 @@ private fun SourceCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(UiTokens.spacing),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 FilledTonalButton(
                     onClick = onRefresh,
                     enabled = !busy,
-                    contentPadding = PaddingValues(horizontal = UiTokens.spacing * 1.5f, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                     modifier = Modifier.weight(1f).tvFocusOutline(),
                 ) {
                     Icon(HydraIcons.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -271,21 +262,14 @@ private fun SourceCard(
                     )
                 }
                 source.link?.let { link ->
-                    OutlinedButton(
+                    OutlinedIconButton(
                         onClick = {
                             clipboard.setText(AnnotatedString(link))
                             scope.launch { snackbar?.showSnackbar(copiedText) }
                         },
-                        contentPadding = PaddingValues(horizontal = UiTokens.spacing * 1.5f, vertical = 0.dp),
-                        modifier = Modifier.weight(1f).tvFocusOutline(),
+                        modifier = Modifier.tvFocusOutline(),
                     ) {
-                        Icon(HydraIcons.Copy, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Text(
-                            stringResource(Res.string.sources_copy),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            modifier = Modifier.padding(start = 6.dp),
-                        )
+                        Icon(HydraIcons.Copy, contentDescription = stringResource(Res.string.sources_copy), modifier = Modifier.size(18.dp))
                     }
                     IconButton(onClick = onShare, modifier = Modifier.tvFocusOutline()) {
                         Icon(HydraIcons.Share, contentDescription = stringResource(Res.string.sources_share))
@@ -359,11 +343,11 @@ private fun ProtocolBadges(source: SubscriptionSummary) {
         verticalArrangement = Arrangement.spacedBy(UiTokens.spacing / 2),
     ) {
         source.protocols.entries.sortedByDescending { it.value }.forEach { entry ->
-            Surface(shape = RoundedCornerShape(UiTokens.spacing), color = MaterialTheme.colorScheme.secondaryContainer) {
+            Surface(shape = RoundedCornerShape(UiTokens.spacing), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Text(
                     if (entry.value > 1) entry.key + " ×" + entry.value else entry.key,
-                    style = UiTokens.figures(MaterialTheme.typography.labelMedium),
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    style = UiTokens.figures(MaterialTheme.typography.labelSmall),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = UiTokens.spacing, vertical = UiTokens.spacing / 2),
                 )
             }

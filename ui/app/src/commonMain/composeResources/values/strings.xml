@@ -384,6 +384,8 @@ Logs are stored locally until the user exports or sends them. Review exported fi
     <string name="home_mode_vpn_label">System VPN</string>
     <string name="home_mode_proxy_label">Local proxy</string>
     <string name="home_mode_vpn_full">All device traffic</string>
+    <string name="home_mode_bypass_apps">Selected apps excluded</string>
+    <string name="home_mode_only_apps">Selected apps only</string>
     <string name="home_mode_proxy_apps">Selected apps only</string>
     <string name="servers_empty_search">No matching servers</string>
     <string name="servers_clear_search">Clear search</string>
