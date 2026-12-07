@@ -143,6 +143,12 @@ extensions.configure<ApplicationExtension> {
     sourceSets.getByName("main").res.srcDir("src/androidMain/res")
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 dependencies {
     testImplementation(kotlin("test-junit"))
     implementation(project(":core:contract"))

@@ -805,7 +805,11 @@ class HydraVpnService : VpnService() {
                 // broken sibling cannot have the core refuse the whole document and take
                 // every other server's measurement with it.
                 val content =
-                    store.generateConfig(selectedTag = tag, rules = lease.paths.toRouteData(), only = tag)
+                    store.generateConfig(
+                        selectedTag = tag,
+                        rules = lease.paths.toRouteData().copy(russiaGeoipPath = RussiaRuleSets.geoipPath(this)),
+                        only = tag,
+                    )
                         ?: error("no usable server configuration")
                 val session = Libbox.newStandaloneURLTestSession(AndroidVpnPlatform(this, monitor))
                 probe.set(AutoCloseable { runCatching { session.close() } })
@@ -1249,7 +1253,9 @@ class HydraVpnService : VpnService() {
                         .mapTo(mutableSetOf()) { it.id }
                 pendingLease = AdBlockRuleSets.acquire(this)
                 val content =
-                    store.generateConfig(rules = pendingLease.paths.toRouteData())
+                    store.generateConfig(
+                        rules = pendingLease.paths.toRouteData().copy(russiaGeoipPath = RussiaRuleSets.geoipPath(this)),
+                    )
                         ?: error("no usable server in any subscription")
                 ensureLibboxSetup()
                 // 1.x turns this on by default and the setting was carried over without ever being

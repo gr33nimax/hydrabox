@@ -70,13 +70,11 @@ class AndroidVpnPlatform(
 
     /**
      * Nothing here can say who owns a connection, so the core is told once instead of asked per
-     * connection.
-     *
-     * `useProcFS` is false — under a tunnel the interesting sockets are not ours to read — and the
-     * answer above is an empty owner. The core used to assume every platform could answer, and
-     * profiling showed that assumption as a third of all the time spent crossing into Java: one
-     * round trip per connection, for a value that was empty every time and used by nothing, since
-     * no routing rule here matches on a process.
+     * connection — under a tunnel the interesting sockets are not ours to read — and the answer
+     * above is an empty owner. The core used to assume every platform could answer, and profiling
+     * showed that assumption as a third of all the time spent crossing into Java: one round trip
+     * per connection, for a value that was empty every time and used by nothing, since no routing
+     * rule here matches on a process.
      */
     override fun usePlatformConnectionOwnerFinder() = false
 
@@ -146,8 +144,6 @@ class AndroidVpnPlatform(
     override fun underNetworkExtension() = false
 
     override fun usePlatformAutoDetectInterfaceControl() = true
-
-    override fun useProcFS() = false
 
     override fun openTun(options: TunOptions): Int {
         check(VpnService.prepare(service) == null) { "VPN permission is not granted" }
