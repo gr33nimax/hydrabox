@@ -397,5 +397,5 @@ HydraBox предоставляется **как есть**. Мы исправл
     <string name="settings_port_hint">Укажите порт от 1024 до 65535</string>
     <string name="apps_seg_off">Все</string>
     <string name="apps_seg_bypass">Исключить</string>
-    <string name="apps_seg_only">Только</string>
+    <string name="apps_seg_only">Только выбранные</string>
 </resources>

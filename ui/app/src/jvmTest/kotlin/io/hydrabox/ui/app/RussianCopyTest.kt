@@ -18,6 +18,7 @@ class RussianCopyTest {
             "servers_measure" to "Измерить задержку",
             "settings_mode_proxy" to "Прокси",
             "apps_mode_bypass" to "Выбранные приложения — напрямую",
+            "apps_seg_only" to "Только выбранные",
             "traffic_unavailable" to "Статистика появится после начала передачи данных.",
             "settings_proxy_lan" to "Доступ к прокси из локальной сети",
             "settings_support" to "Информация и диагностика",

@@ -7,15 +7,16 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -44,10 +45,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 
 /** The action a screen wants pressed. One per screen region, never two side by side. */
@@ -110,49 +114,134 @@ fun <T> SegmentedChoice(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (options.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
     Surface(
         shape = CircleShape,
         color = scheme.surfaceContainerHigh,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Row(
+        Layout(
             modifier = Modifier.fillMaxWidth().selectableGroup().padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            options.forEach { (value, label) ->
-                val chosen = selected == value
-                Surface(
-                    shape = CircleShape,
-                    color = if (chosen) scheme.secondaryContainer else Color.Transparent,
-                    contentColor = if (chosen) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(CircleShape)
-                        .selectable(selected = chosen, role = Role.Tab, onClick = { onSelect(value) })
-                        .tvFocusOutline(),
-                ) {
-                    Row(
-                        modifier = Modifier.heightIn(min = 34.dp).padding(horizontal = 10.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
+            content = {
+                options.forEach { (value, label) ->
+                    val chosen = selected == value
+                    Surface(
+                        shape = CircleShape,
+                        color = if (chosen) scheme.secondaryContainer else Color.Transparent,
+                        contentColor = if (chosen) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .selectable(selected = chosen, role = Role.Tab, onClick = { onSelect(value) })
+                            .tvFocusOutline(),
                     ) {
-                        if (chosen) {
-                            Icon(HydraIcons.Check, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Box(
+                            modifier = Modifier.heightIn(min = 34.dp).padding(horizontal = 6.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (chosen) {
+                                    Icon(HydraIcons.Check, contentDescription = null, modifier = Modifier.size(14.dp))
+                                }
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
+                }
+            },
+        ) { measurables, constraints ->
+            val count = measurables.size
+            val gapPx = 3.dp.roundToPx()
+            val minHeightPx = 34.dp.roundToPx()
+            val intrinsicWidths = IntArray(count) { i -> measurables[i].maxIntrinsicWidth(Constraints.Infinity) }
+            val widths =
+                if (!constraints.hasBoundedWidth) {
+                    intrinsicWidths
+                } else {
+                    val available = (constraints.maxWidth - gapPx * (count - 1)).coerceAtLeast(0)
+                    allocateSegmentWidths(intrinsicWidths, available)
+                }
+            val totalWidth =
+                if (constraints.hasBoundedWidth) {
+                    constraints.maxWidth
+                } else {
+                    (widths.sum() + gapPx * (count - 1)).coerceAtLeast(constraints.minWidth)
+                }
+            val rowHeight = maxOf(minHeightPx, measurables.indices.maxOf { i -> measurables[i].maxIntrinsicHeight(widths[i]) })
+            val clampedHeight =
+                if (constraints.hasBoundedHeight) {
+                    rowHeight.coerceIn(constraints.minHeight, constraints.maxHeight)
+                } else {
+                    rowHeight.coerceAtLeast(constraints.minHeight)
+                }
+            val placeables = measurables.mapIndexed { i, m -> m.measure(Constraints.fixed(widths[i], clampedHeight)) }
+            layout(totalWidth, clampedHeight) {
+                var x = 0
+                placeables.forEach { placeable ->
+                    placeable.placeRelative(x, 0)
+                    x += placeable.width + gapPx
                 }
             }
         }
     }
+}
+
+private fun allocateSegmentWidths(
+    intrinsicWidths: IntArray,
+    available: Int,
+): IntArray {
+    val count = intrinsicWidths.size
+    if (count == 0) return IntArray(0)
+    val equalShare = available / count
+    if (intrinsicWidths.max() <= equalShare) {
+        val rem = available % count
+        return IntArray(count) { i -> equalShare + if (i < rem) 1 else 0 }
+    }
+    val totalIntrinsic = intrinsicWidths.sum()
+    if (totalIntrinsic <= available) {
+        val extra = available - totalIntrinsic
+        val baseExtra = extra / count
+        val rem = extra % count
+        return IntArray(count) { i -> intrinsicWidths[i] + baseExtra + if (i < rem) 1 else 0 }
+    }
+    val widths = IntArray(count)
+    val settled = BooleanArray(count)
+    var remainingWidth = available
+    var remainingCount = count
+    while (remainingCount > 0) {
+        val share = remainingWidth / remainingCount
+        var changed = false
+        for (i in 0 until count) {
+            if (!settled[i] && intrinsicWidths[i] <= share) {
+                widths[i] = intrinsicWidths[i]
+                settled[i] = true
+                remainingWidth -= intrinsicWidths[i]
+                remainingCount--
+                changed = true
+            }
+        }
+        if (!changed) {
+            val finalShare = remainingWidth / remainingCount
+            var rem = remainingWidth % remainingCount
+            for (i in 0 until count) {
+                if (!settled[i]) {
+                    widths[i] = finalShare + if (rem-- > 0) 1 else 0
+                }
+            }
+            break
+        }
+    }
+    return widths
 }
 
 /** A single-line or multi-line input. Labels say what goes in, not which format parses. */
