@@ -1,25 +1,25 @@
 {
   "schema": 1,
   "channel": "stable",
-  "versionCode": 236,
+  "versionCode": 238,
   "versionName": "2.2.0",
-  "releaseTag": "v2.2.0-stable.20",
-  "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-stable.20/hydrabox-v2.2.0-stable.20-universal.apk",
-  "sha256": "87b0ac144a6823db63c8ad6f8722cf0e8439f429d73438cf88482f04e53aee3c",
+  "releaseTag": "v2.2.0-stable.21",
+  "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-stable.21/hydrabox-v2.2.0-stable.21-universal.apk",
+  "sha256": "aaeee9ba34cc7134ea6799bef602119fe37b783f456f184b3ddeb584814bd287",
   "certificateSha256": "492A8A0FCBF0AA7CE26BEC615394E0C1EB263ED4313F4BF86ED4418D75159601",
   "keyId": "hydrabox-update-1",
   "artifacts": {
     "arm64-v8a": {
-      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-stable.20/hydrabox-v2.2.0-stable.20-arm64-v8a.apk",
-      "sha256": "0140ea65e1d9eb540158985f171704f358ac0ec2c8d44d1b2afe6782417fa822"
+      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-stable.21/hydrabox-v2.2.0-stable.21-arm64-v8a.apk",
+      "sha256": "bbe9f331b9150aef0f2795445670f99e73b66878f80db3572f321055577b06e8"
     },
     "armeabi-v7a": {
-      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-stable.20/hydrabox-v2.2.0-stable.20-armeabi-v7a.apk",
-      "sha256": "0d1b25cf548617f9ea9bdf1b64b2e607bd5462005ea1a6fea97ca66e818df601"
+      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-stable.21/hydrabox-v2.2.0-stable.21-armeabi-v7a.apk",
+      "sha256": "49ce23d255a42db9a82c095414d571de9ff68f3ceb00a5aa7c14a227821f0c35"
     },
     "x86_64": {
-      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-stable.20/hydrabox-v2.2.0-stable.20-x86_64.apk",
-      "sha256": "290bdec63dad8ff7b2b1bf6bbd2686363e2a8edbca6f5019b5efccb93c130355"
+      "apkUrl": "https://github.com/gr33nimax/hydrabox/releases/download/v2.2.0-stable.21/hydrabox-v2.2.0-stable.21-x86_64.apk",
+      "sha256": "cea41aa2ad0d55fc3f37673de9cdb1dd62a6ed419736d16936a7d138274ff007"
     }
   }
 }

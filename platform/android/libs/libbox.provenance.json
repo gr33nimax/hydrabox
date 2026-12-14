@@ -3,21 +3,21 @@
   "distribution": {
     "id": "io.hydrabox.hydracore",
     "name": "HydraCore",
-    "version": "hydracore-sbe-1.14.6-stable-1",
+    "version": "hydracore-sbe-1.14.9-stable-1",
     "role": "client"
   },
   "source": {
     "repository": "https://github.com/gr33nimax/hydracore",
-    "commit": "8eb0fa2d4265670cd454ad8f21ca6943b02eec9d",
-    "version": "hydracore-sbe-1.14.6-stable-1"
+    "commit": "5bd8dd8278a0382ac63d70c64a423db76e548b23",
+    "version": "hydracore-sbe-1.14.9-stable-1"
   },
   "upstream": {
     "project": "sing-box-extended",
-    "commit": "ec8956ae07d2c0103b19d56b02f0c798e802a68b"
+    "commit": "4a77e8f9c54d303e0f88693b582fde8c882e3d51"
   },
   "artifacts": {
     "hydracore-client-libbox.aar": {
-      "sha256": "725e284eab2f0c0b59124bac94a6e688b86cae36414df4836f942e81ed0b5108"
+      "sha256": "9f101abbef7505860a2c26f556c25febd0f597eba5eb95bc3d09dcff4aff79be"
     }
   }
 }
